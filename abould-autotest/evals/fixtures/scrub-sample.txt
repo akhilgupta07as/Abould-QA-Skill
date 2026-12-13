@@ -1,0 +1,7 @@
+Login failed for jane.doe@example.org from +44 20 7946 0958
+Authorization: Bearer abcdef1234567890abcdef1234567890
+password=Hunter2Hunter2 and api_key: "sk_test_FAKEFAKEFAKE1234"
+aws AKIAIOSFODNN7EXAMPLE and card 4111 1111 1111 1111 (test card) order 1234567890123 is not a card
+url https://user:s3cretpass@db.example.test/app?token=abcd1234efgh&page=2
+jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c
+call (415) 555-0132 or 415-555-0132. Version 1.4.2 build 20261213 stays.

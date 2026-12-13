@@ -1,0 +1,186 @@
+[
+  {
+    "id": "F-AUTH-001",
+    "run_id": "QA-20261213-01",
+    "title": "Admin user list is readable without signing in",
+    "severity": "high",
+    "status": "confirmed",
+    "classification": "product_defect",
+    "type": "security",
+    "area": "authorization",
+    "role": "anonymous",
+    "env_class": "E1",
+    "case_ids": [
+      "USR-ANO-001"
+    ],
+    "packet": "P01",
+    "where": {
+      "endpoint": "GET /api/admin/users"
+    },
+    "steps": [
+      "Sign in as the role",
+      "Send the request",
+      "Observe the response"
+    ],
+    "expected": "Request is rejected with 401 or 403",
+    "actual": "Request succeeds with 200 and returns data",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/F-AUTH-001-1.txt",
+        "sha256": "05c28bef46a2d0ca588b5745e817481c324ecc427838b157096b688b00eb332d"
+      }
+    ],
+    "repro": {
+      "attempts": 2,
+      "passes": 2,
+      "intermittent": false
+    },
+    "build": {
+      "version": "1.4.2",
+      "commit": "abc1234"
+    },
+    "fix": "Add the missing check on the server.",
+    "effort": "S",
+    "dedupe_key": "f-auth-001",
+    "retest_status": "not_retested",
+    "ts": "2026-12-13T10:00:00Z"
+  },
+  {
+    "id": "F-IDOR-002",
+    "run_id": "QA-20261213-01",
+    "title": "Any user can read another user's order by id",
+    "severity": "critical",
+    "status": "confirmed",
+    "classification": "product_defect",
+    "type": "security",
+    "area": "authorization",
+    "role": "customer",
+    "env_class": "E1",
+    "case_ids": [
+      "ORD-CUS-001"
+    ],
+    "packet": "P01",
+    "where": {
+      "endpoint": "GET /api/orders/{id}"
+    },
+    "steps": [
+      "Sign in as the role",
+      "Send the request",
+      "Observe the response"
+    ],
+    "expected": "Request is rejected with 401 or 403",
+    "actual": "Request succeeds with 200 and returns data",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/F-IDOR-002-1.txt",
+        "sha256": "72fce26b09f5801e7f8e92f248e4415a9a7ada6258666fab574e65a6c6045eba"
+      }
+    ],
+    "repro": {
+      "attempts": 2,
+      "passes": 2,
+      "intermittent": false
+    },
+    "build": {
+      "version": "1.4.2",
+      "commit": "abc1234"
+    },
+    "fix": "Add the missing check on the server.",
+    "effort": "S",
+    "dedupe_key": "f-idor-002",
+    "retest_status": "not_retested",
+    "ts": "2026-12-13T10:05:00Z"
+  },
+  {
+    "id": "F-FUNC-003",
+    "run_id": "QA-20261213-01",
+    "title": "Search page shows no empty-state message",
+    "severity": "low",
+    "status": "confirmed",
+    "classification": "product_defect",
+    "type": "functional",
+    "area": "ui",
+    "role": "customer",
+    "env_class": "E1",
+    "case_ids": [],
+    "packet": "P01",
+    "where": {
+      "screen": "Search"
+    },
+    "steps": [
+      "Sign in as the role",
+      "Send the request",
+      "Observe the response"
+    ],
+    "expected": "Request is rejected with 401 or 403",
+    "actual": "Request succeeds with 200 and returns data",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/F-FUNC-003-1.txt",
+        "sha256": "4a990a14d01537d0ec579b7320deec3a468be48c84e5c49033e93ab20bf9ae08"
+      }
+    ],
+    "repro": {
+      "attempts": 2,
+      "passes": 2,
+      "intermittent": false
+    },
+    "build": {
+      "version": "1.4.2",
+      "commit": "abc1234"
+    },
+    "fix": "Add the missing check on the server.",
+    "effort": "S",
+    "dedupe_key": "f-func-003",
+    "retest_status": "not_retested",
+    "ts": "2026-12-13T10:07:00Z"
+  },
+  {
+    "id": "F-PERF-004",
+    "run_id": "QA-20261213-01",
+    "title": "Order list slow on first load",
+    "severity": "medium",
+    "status": "inferred",
+    "classification": "product_defect",
+    "type": "performance",
+    "area": "performance",
+    "role": "customer",
+    "env_class": "E1",
+    "case_ids": [],
+    "packet": "P01",
+    "where": {
+      "screen": "Orders"
+    },
+    "steps": [
+      "Sign in as the role",
+      "Send the request",
+      "Observe the response"
+    ],
+    "expected": "Request is rejected with 401 or 403",
+    "actual": "Request succeeds with 200 and returns data",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/F-PERF-004-1.txt",
+        "sha256": "6d43c02481fe6697b688a3f3c21a32a294c3c21dc92ad74f0abc7a1303ff87c3"
+      }
+    ],
+    "repro": {
+      "attempts": 1,
+      "passes": 1,
+      "intermittent": false
+    },
+    "build": {
+      "version": "1.4.2",
+      "commit": "abc1234"
+    },
+    "fix": "Add the missing check on the server.",
+    "effort": "S",
+    "dedupe_key": "f-perf-004",
+    "retest_status": "not_retested",
+    "ts": "2026-12-13T10:09:00Z"
+  }
+]

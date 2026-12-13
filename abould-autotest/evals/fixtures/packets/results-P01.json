@@ -1,0 +1,86 @@
+[
+  {
+    "case_id": "USR-ANO-001",
+    "run_id": "QA-20261213-01",
+    "status": "fail",
+    "actual": "as observed",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/USR-ANO-001.txt"
+      }
+    ],
+    "packet": "P01",
+    "tester": "tester-P01",
+    "ts": "2026-12-13T10:00:00Z",
+    "build": "abc1234",
+    "finding_id": "F-AUTH-001"
+  },
+  {
+    "case_id": "ORD-CUS-001",
+    "run_id": "QA-20261213-01",
+    "status": "fail",
+    "actual": "as observed",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/ORD-CUS-001.txt"
+      }
+    ],
+    "packet": "P01",
+    "tester": "tester-P01",
+    "ts": "2026-12-13T10:05:00Z",
+    "build": "abc1234",
+    "finding_id": "F-IDOR-002"
+  },
+  {
+    "case_id": "ORD-CUS-002",
+    "run_id": "QA-20261213-01",
+    "status": "pass",
+    "actual": "as observed",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/ORD-CUS-002.txt"
+      }
+    ],
+    "packet": "P01",
+    "tester": "tester-P01",
+    "ts": "2026-12-13T10:06:00Z",
+    "build": "abc1234"
+  },
+  {
+    "case_id": "SRC-CUS-001",
+    "run_id": "QA-20261213-01",
+    "status": "blocked",
+    "actual": "as observed",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/SRC-CUS-001.txt"
+      }
+    ],
+    "packet": "P01",
+    "tester": "tester-P01",
+    "ts": "2026-12-13T10:08:00Z",
+    "build": "abc1234",
+    "blocked_reason": "needs_creds"
+  },
+  {
+    "case_id": "PAY-CUS-001",
+    "run_id": "QA-20261213-01",
+    "status": "deferred",
+    "actual": "as observed",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/PAY-CUS-001.txt"
+      }
+    ],
+    "packet": "P01",
+    "tester": "tester-P01",
+    "ts": "2026-12-13T10:09:00Z",
+    "build": "abc1234",
+    "retry_after": "2026-12-20"
+  }
+]

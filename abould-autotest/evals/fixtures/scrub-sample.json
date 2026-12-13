@@ -1,0 +1,16 @@
+{
+  "user": {
+    "email": "bob@example.org",
+    "password": "plain-text-pw-1",
+    "note": "visit /orders/7"
+  },
+  "headers": {
+    "Authorization": "Basic dXNlcjpwYXNz",
+    "X-Trace": "ok"
+  },
+  "items": [
+    {
+      "token": "t0k3n-value-123"
+    }
+  ]
+}

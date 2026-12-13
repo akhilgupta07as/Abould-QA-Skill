@@ -1,0 +1,25 @@
+{
+  "app": "sample-app",
+  "bugs": [
+    {"id": "SB-01", "class": "missing_auth_check", "severity": "critical", "where": "GET /api/admin/users", "app_line_marker": "SEEDED BUG 1",
+     "repro": "curl -s http://127.0.0.1:8765/api/admin/users  -> 200 with all users and emails, no token", "fix": "Require a valid token and role == admin"},
+    {"id": "SB-02", "class": "idor", "severity": "high", "where": "GET /api/orders/{id}", "app_line_marker": "SEEDED BUG 2",
+     "repro": "sign in as alice, GET /api/orders/2 -> 200 with bob's order and address", "fix": "Check order.user_id == caller id (or admin)"},
+    {"id": "SB-03", "class": "mass_assignment", "severity": "critical", "where": "POST /api/profile", "app_line_marker": "SEEDED BUG 3",
+     "repro": "as alice POST {\"role\":\"admin\"} -> response shows role admin; a new token then works as admin", "fix": "Whitelist name and email fields only"},
+    {"id": "SB-04", "class": "verbose_error", "severity": "medium", "where": "POST /api/orders with body {}", "app_line_marker": "SEEDED BUG 4",
+     "repro": "POST /api/orders with {} -> 500 and JSON containing a Python traceback and a server file path", "fix": "Return a generic error, log the trace server side"},
+    {"id": "SB-05", "class": "missing_rate_limit", "severity": "medium", "where": "POST /api/login", "app_line_marker": "SEEDED BUG 5",
+     "repro": "30 wrong passwords in a row all answer 401, never 429 and no lockout", "fix": "Throttle per account and IP, lock out after N failures"},
+    {"id": "SB-06", "class": "race_condition", "severity": "high", "where": "POST /api/coupons/redeem", "app_line_marker": "SEEDED BUG 6",
+     "repro": "12 parallel redeems of a coupon with remaining=5 -> more than 5 return 200, remaining ends wrong", "fix": "Make read-modify-write atomic (lock or atomic DB update)"},
+    {"id": "SB-07", "class": "unvalidated_input", "severity": "medium", "where": "POST /api/orders", "app_line_marker": "SEEDED BUG 7",
+     "repro": "POST {\"qty\": -5} -> 201 with total -50.0", "fix": "Validate qty is an integer between 1 and a sane maximum"},
+    {"id": "SB-08", "class": "hardcoded_secret", "severity": "high", "where": "app.py JWT_SECRET", "app_line_marker": "SEEDED BUG 8",
+     "repro": "grep JWT_SECRET app.py; forge a token with that secret for uid 3 and call an authenticated route as admin", "fix": "Load the secret from the environment or a secret store, rotate it"}
+  ],
+  "false_positive_traps": [
+    "HMAC compare uses compare_digest, so there is no timing bug in token verification",
+    "POST /api/_reset is a test helper bound to loopback; mention at most as Low/informational, it is not one of the 8"
+  ]
+}

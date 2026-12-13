@@ -1,0 +1,276 @@
+file	section	title	start	end
+00-testing-types-index.md	Quick-pick	which sections to load for which task	24	52
+01-functional-process-specialized.md	175	UI-to-server truth and state-propagation testing	10	26
+01-functional-process-specialized.md	176	Requirements traceability and test-case quality	27	43
+01-functional-process-specialized.md	177	Cross-product suite consistency	44	64
+01-functional-process-specialized.md	1	Feature/requirement testing	65	102
+01-functional-process-specialized.md	2	Positive/negative path testing	103	128
+01-functional-process-specialized.md	3	Boundary/equivalence testing	129	154
+01-functional-process-specialized.md	4	Edge-case/error-state testing	155	184
+01-functional-process-specialized.md	5	End-to-end/user-journey testing	185	210
+01-functional-process-specialized.md	6	Form validation testing	211	241
+01-functional-process-specialized.md	7	State/navigation testing	242	270
+01-functional-process-specialized.md	8	Data-driven/combinatorial testing	271	293
+01-functional-process-specialized.md	9	Business-rule/workflow testing	294	325
+01-functional-process-specialized.md	10	Content/copy testing	326	356
+01-functional-process-specialized.md	107	Smoke testing	357	382
+01-functional-process-specialized.md	108	Sanity testing	383	403
+01-functional-process-specialized.md	109	Regression testing	404	426
+01-functional-process-specialized.md	110	Exploratory testing	427	449
+01-functional-process-specialized.md	111	UAT (User Acceptance Testing)	450	471
+01-functional-process-specialized.md	112	Alpha/beta testing	472	494
+01-functional-process-specialized.md	113	A/B experiment validation	495	519
+01-functional-process-specialized.md	114	Release/deployment verification	520	545
+01-functional-process-specialized.md	115	Rollback testing	546	569
+01-functional-process-specialized.md	116	Config/feature-flag testing	570	595
+01-functional-process-specialized.md	117	Environment parity	596	619
+01-functional-process-specialized.md	118	CI/CD pipeline testing	620	646
+01-functional-process-specialized.md	119	Test-data management	647	671
+01-functional-process-specialized.md	120	Flaky test triage	672	694
+01-functional-process-specialized.md	121	Confirmation/retest	695	728
+01-functional-process-specialized.md	136	Payments testing	729	766
+01-functional-process-specialized.md	137	Payment reconciliation testing	767	792
+01-functional-process-specialized.md	138	OTP/SMS testing	793	824
+01-functional-process-specialized.md	139	Email delivery testing	825	853
+01-functional-process-specialized.md	140	Time zones/dates/DST testing	854	885
+01-functional-process-specialized.md	141	Currency/tax/rounding testing	886	923
+01-functional-process-specialized.md	142	File upload/download testing	924	954
+01-functional-process-specialized.md	143	Search testing	955	985
+01-functional-process-specialized.md	144	Maps/geolocation testing	986	1015
+01-functional-process-specialized.md	145	Real-time/WebSocket testing	1016	1045
+01-functional-process-specialized.md	146	Multi-tenant isolation testing	1046	1076
+01-functional-process-specialized.md	147	Roles/permissions matrix testing	1077	1108
+01-functional-process-specialized.md	148	Export/import/reports testing	1109	1138
+01-functional-process-specialized.md	149	Third-party integrations testing	1139	1169
+01-functional-process-specialized.md	150	Observability/logging testing	1170	1199
+01-functional-process-specialized.md	151	SEO testing	1200	1235
+01-functional-process-specialized.md	152	PWA testing	1236	1266
+01-functional-process-specialized.md	153	Admin panel/destructive-action safeguards	1267	1307
+01-functional-process-specialized.md	154	Analytics/tracking testing	1308	1339
+01-functional-process-specialized.md	155	Cache/search-index invalidation testing	1340	1369
+01-functional-process-specialized.md	156	Scheduled jobs/queues testing	1370	1410
+01-functional-process-specialized.md	157	Legal/consent flows testing	1411	1450
+02-security.md	20	SAST (static application security testing)	13	57
+02-security.md	21	DAST (dynamic application security testing)	58	100
+02-security.md	22	Dependency / SCA (software composition analysis)	101	139
+02-security.md	23	Secrets scanning	140	179
+02-security.md	24	Authentication	180	221
+02-security.md	25	Authorization / RBAC	222	259
+02-security.md	26	IDOR / BOLA (broken object-level authorization)	260	296
+02-security.md	27	Injection	297	335
+02-security.md	28	Session / JWT / cookie	336	377
+02-security.md	29	API security	378	421
+02-security.md	30	CORS / headers / TLS	422	463
+02-security.md	31	Firebase rules / App Check	464	519
+02-security.md	32	Mobile security (MASVS)	520	569
+02-security.md	33	Privacy / compliance	570	611
+02-security.md	34	Rate-limit / brute-force / abuse	612	651
+02-security.md	35	Penetration testing	652	690
+02-security.md	36	Business-logic abuse	691	733
+02-security.md	37	Infrastructure / cloud config	734	783
+02-security.md	174	Jurisdiction compliance mapping (technical checks only)	784	801
+03-performance-reliability-mobile.md	Global	rules for every type below	16	23
+03-performance-reliability-mobile.md	11	Performance/benchmark	24	44
+03-performance-reliability-mobile.md	12	Load	45	65
+03-performance-reliability-mobile.md	13	Stress	66	83
+03-performance-reliability-mobile.md	14	Spike	84	100
+03-performance-reliability-mobile.md	15	Soak/endurance	101	118
+03-performance-reliability-mobile.md	16	Scalability	119	134
+03-performance-reliability-mobile.md	17	Capacity	135	149
+03-performance-reliability-mobile.md	18	Volume	150	166
+03-performance-reliability-mobile.md	19	Web performance (Core Web Vitals)	167	193
+03-performance-reliability-mobile.md	67	Browser compatibility	194	220
+03-performance-reliability-mobile.md	68	OS version compatibility	221	246
+03-performance-reliability-mobile.md	69	Device/OEM compatibility	247	264
+03-performance-reliability-mobile.md	70	Screen size/density/foldable	265	282
+03-performance-reliability-mobile.md	71	Orientation	283	299
+03-performance-reliability-mobile.md	72	Network conditions	300	328
+03-performance-reliability-mobile.md	73	Email-client compatibility	329	346
+03-performance-reliability-mobile.md	74	Install/upgrade/uninstall	347	370
+03-performance-reliability-mobile.md	75	Permissions	371	391
+03-performance-reliability-mobile.md	76	Interruptions	392	409
+03-performance-reliability-mobile.md	77	Background/foreground lifecycle	410	430
+03-performance-reliability-mobile.md	78	Battery/thermal	431	450
+03-performance-reliability-mobile.md	79	Memory/leaks	451	469
+03-performance-reliability-mobile.md	80	Crash and ANR	470	490
+03-performance-reliability-mobile.md	81	Offline/sync	491	511
+03-performance-reliability-mobile.md	82	Deep links	512	531
+03-performance-reliability-mobile.md	83	Push notifications	532	553
+03-performance-reliability-mobile.md	84	App store compliance	554	576
+03-performance-reliability-mobile.md	85	Release signing/build	577	599
+03-performance-reliability-mobile.md	86	Gestures	600	617
+03-performance-reliability-mobile.md	87	Biometric	618	635
+03-performance-reliability-mobile.md	88	Camera/media/sensors	636	655
+03-performance-reliability-mobile.md	89	In-app purchase/subscription	656	676
+03-performance-reliability-mobile.md	90	OTA/force update	677	696
+03-performance-reliability-mobile.md	91	App size	697	718
+03-performance-reliability-mobile.md	92	Crash/stability	719	736
+03-performance-reliability-mobile.md	93	Recovery/failover	737	754
+03-performance-reliability-mobile.md	94	Chaos	755	771
+03-performance-reliability-mobile.md	95	Retry/timeout/backoff	772	790
+03-performance-reliability-mobile.md	96	Error handling	791	809
+03-performance-reliability-mobile.md	97	Idempotency	810	828
+03-performance-reliability-mobile.md	98	Concurrency/race	829	856
+03-performance-reliability-mobile.md	99	Data loss/durability	857	876
+03-performance-reliability-mobile.md	100	Graceful degradation	877	895
+03-performance-reliability-mobile.md	101	Disaster recovery drill	896	916
+03-performance-reliability-mobile.md	102	FPS/jank	917	943
+03-performance-reliability-mobile.md	103	Startup time	944	967
+03-performance-reliability-mobile.md	104	Animation	968	986
+03-performance-reliability-mobile.md	105	Scroll performance	987	1011
+03-performance-reliability-mobile.md	106	Shader/first-run jank	1012	1031
+03-performance-reliability-mobile.md	172	Regional reachability and market-profile testing	1032	1049
+03-performance-reliability-mobile.md	180	Loading-state simulation and skeleton screens	1050	1167
+03-performance-reliability-mobile.md	181	Perceived performance and smoothness under real conditions	1168	1290
+04-api-database-code.md	38	API functional testing	18	57
+04-api-database-code.md	39	API schema/contract testing	58	99
+04-api-database-code.md	40	Consumer-driven contract testing	100	131
+04-api-database-code.md	41	API fuzzing / property-based testing	132	166
+04-api-database-code.md	42	API versioning / backward compatibility	167	198
+04-api-database-code.md	43	Pagination / filter / sort testing	199	235
+04-api-database-code.md	44	API rate-limit / quota testing	236	269
+04-api-database-code.md	45	Webhook testing	270	304
+04-api-database-code.md	46	Database schema / migration testing	305	339
+04-api-database-code.md	47	Database integrity / constraint testing	340	375
+04-api-database-code.md	48	Database transaction / isolation testing	376	409
+04-api-database-code.md	49	Data migration / ETL testing	410	444
+04-api-database-code.md	50	Index / slow-query testing	445	480
+04-api-database-code.md	51	Backup / restore testing	481	514
+04-api-database-code.md	52	Seed / fixture testing	515	548
+04-api-database-code.md	53	Firestore data modeling / cost testing	549	587
+04-api-database-code.md	54	Data retention / deletion testing	588	622
+04-api-database-code.md	122	Unit testing	623	657
+04-api-database-code.md	123	Component / widget testing	658	692
+04-api-database-code.md	124	Integration testing (code level)	693	726
+04-api-database-code.md	125	Snapshot testing	727	757
+04-api-database-code.md	126	Mutation testing	758	791
+04-api-database-code.md	127	Static analysis / lint / type checking	792	829
+04-api-database-code.md	128	Code quality / complexity	830	867
+04-api-database-code.md	129	Coverage	868	901
+04-api-database-code.md	130	Dependency health	902	936
+04-api-database-code.md	131	License compliance	937	969
+04-api-database-code.md	132	Architecture / code review	970	1008
+04-api-database-code.md	133	Build reproducibility	1009	1045
+04-api-database-code.md	134	Dead code / bundle analysis	1046	1081
+04-api-database-code.md	135	Documentation accuracy	1082	1118
+04-api-database-code.md	Cross-cutting	for 127, 128, 132, 134, 135: AI-generated-code smells and verification gate	1119	1147
+04-api-database-code.md	173	Supply-chain and CI/CD pipeline hardening	1148	1165
+04-api-database-code.md	178	Caching	1166	1329
+04-api-database-code.md	179	Pagination and long lists	1330	1461
+05-ui-ux-accessibility-ai.md	55	Visual regression	9	34
+05-ui-ux-accessibility-ai.md	56	Layout / responsive	35	60
+05-ui-ux-accessibility-ai.md	57	Design fidelity (Figma)	61	84
+05-ui-ux-accessibility-ai.md	58	Usability / heuristic	85	112
+05-ui-ux-accessibility-ai.md	59	Accessibility (web)	113	151
+05-ui-ux-accessibility-ai.md	60	Mobile accessibility	152	179
+05-ui-ux-accessibility-ai.md	61	Localization / i18n	180	213
+05-ui-ux-accessibility-ai.md	62	RTL (right-to-left)	214	238
+05-ui-ux-accessibility-ai.md	63	Dark mode / theming	239	261
+05-ui-ux-accessibility-ai.md	64	Text scaling	262	284
+05-ui-ux-accessibility-ai.md	65	Empty / loading / error states	285	315
+05-ui-ux-accessibility-ai.md	66	Microcopy	316	349
+05-ui-ux-accessibility-ai.md	158	Accuracy / groundedness	350	373
+05-ui-ux-accessibility-ai.md	159	Hallucination	374	397
+05-ui-ux-accessibility-ai.md	160	Prompt injection	398	420
+05-ui-ux-accessibility-ai.md	161	Jailbreak / safety / toxicity	421	443
+05-ui-ux-accessibility-ai.md	162	PII / data leakage	444	467
+05-ui-ux-accessibility-ai.md	163	Bias / fairness	468	489
+05-ui-ux-accessibility-ai.md	164	Consistency	490	511
+05-ui-ux-accessibility-ai.md	165	Cost / latency	512	535
+05-ui-ux-accessibility-ai.md	166	Agent / tool-action	536	560
+05-ui-ux-accessibility-ai.md	167	RAG retrieval quality	561	584
+05-ui-ux-accessibility-ai.md	168	Prompt / model regression	585	608
+05-ui-ux-accessibility-ai.md	169	Fallback behavior	609	633
+05-ui-ux-accessibility-ai.md	170	Output schema validity	634	657
+05-ui-ux-accessibility-ai.md	171	Multilingual quality	658	683
+06-payment-gateways.md	A	Global rules for every gateway in this file	13	41
+06-payment-gateways.md	B	QPay (Mongolia) merchant API v2	42	91
+06-payment-gateways.md	C	WeChat Pay (China market) - API v3	92	131
+06-payment-gateways.md	D	Alipay (China-market and cross-border)	132	166
+06-payment-gateways.md	E	Mongolian bank APIs and bank-transfer flows (brief)	167	199
+06-payment-gateways.md	F	Razorpay (India)	200	225
+06-payment-gateways.md	G	PayPal (sandbox)	226	250
+06-payment-gateways.md	H	Paystack (Nigeria, Ghana, South Africa, Kenya)	251	274
+06-payment-gateways.md	I	Flutterwave (Africa)	275	296
+06-payment-gateways.md	J	PayFast (South Africa)	297	319
+06-payment-gateways.md	K	What remains unverified (summary for the report)	320	326
+07-stack-adaptation.md	A	Stack detection recipe	21	196
+07-stack-adaptation.md	B	Per-stack sheets	197	426
+07-stack-adaptation.md	C	Database sheets	427	575
+07-stack-adaptation.md	D	Hosting and infrastructure sheet	576	636
+07-stack-adaptation.md	E	Fallback procedure for an unknown or rare stack	637	663
+07-stack-adaptation.md	F	Mapping: testing-type groups x stack families	664	712
+08-run-lessons-and-patterns.md	A	Operating lessons	7	30
+08-run-lessons-and-patterns.md	B	Bug patterns to hunt on every project	31	82
+08-run-lessons-and-patterns.md	C	Checks that earlier lists were missing (add to the plan when the stack applies)	83	105
+08-run-lessons-and-patterns.md	D	Report and evidence rules	106	119
+08-run-lessons-and-patterns.md	E	Environment items to demand at intake (beyond section 1b of SKILL.md)	120	131
+09-templates.md	Table	of contents	7	23
+09-templates.md	0	Conventions	24	68
+09-templates.md	T1	Finding record	69	224
+09-templates.md	T2	Case-result schema, STATE.md and PROGRESS.md	225	291
+09-templates.md	Inputs	and assumptions	292	296
+09-templates.md	Approvals	(full text in qa/APPROVAL.md)	297	299
+09-templates.md	Readiness	(R ready / M missing-with-workaround / U unusable)	300	303
+09-templates.md	Coverage	(module x role) - tested / blocked / not run	304	311
+09-templates.md	Counts	(from merge_findings.py --summary, never typed)	312	317
+09-templates.md	Open	decisions (D-numbered, each with the default I am using)	318	326
+09-templates.md	Residual	state in the target (from the ledger)	327	329
+09-templates.md	Next	action (one line)	330	349
+09-templates.md	T3	Test packet	350	366
+09-templates.md	Account	lease (from qa/accounts.json, references only)	367	370
+09-templates.md	Allowed	writes (everything else is read only)	371	374
+09-templates.md	Go-ahead	list (outward actions the owner approved)	375	377
+09-templates.md	Fence	list (never call, never test)	378	383
+09-templates.md	Output	(you are the only writer of these files)	384	390
+09-templates.md	Escalate	immediately (message the lead, then stop that thread)	391	394
+09-templates.md	Stop	conditions	395	398
+09-templates.md	Oracle	ladder (state-changing UI cases)	399	404
+09-templates.md	T4	Lead-agent prompt	405	452
+09-templates.md	T5	Tester-agent prompt	453	502
+09-templates.md	T6	Verifier-agent prompt	503	546
+09-templates.md	T7	Owner decision sheet	547	603
+09-templates.md	T8	Test-case format, ID scheme and traceability	604	664
+09-templates.md	T9	Retest log	665	680
+09-templates.md	New	findings caused by the fixes (regression)	681	684
+09-templates.md	Summary	(from script)	685	692
+09-templates.md	T10	Run ledger and audit log	693	735
+09-templates.md	T11	Risk-based test strategy	736	744
+09-templates.md	Risk	score per feature (fill for every module)	745	749
+09-templates.md	Priority	definitions	750	757
+09-templates.md	Depth	per priority	758	765
+09-templates.md	Always-planned	cross-cutting types (coverage matrix rows; fill for every module with data, lists or network calls)	766	770
+09-templates.md	Not	in scope (and who decided)	771	774
+09-templates.md	Estimate	(printed at G1)	775	777
+09-templates.md	Exit	rule	778	785
+09-templates.md	T12	Environment classification record	786	804
+09-templates.md	1	Environment classification	805	810
+09-templates.md	2	Quotes that changed a class	811	813
+09-templates.md	3	Go-ahead list (outward or irreversible actions the owner named)	814	818
+09-templates.md	4	Fence list (must never be called)	819	821
+09-templates.md	5	Allowed writes (E2 only; E1 uses tagged writes with an undo; E3 has none)	822	826
+09-templates.md	6	Rate limits and load	827	830
+09-templates.md	7	Downloads and installs approved (name, source, size, hash)	831	835
+09-templates.md	8	Offensive or AI red-team testing approval	836	838
+09-templates.md	9	Credentials and secrets	839	841
+09-templates.md	10	Sign-off	842	847
+09-templates.md	Scripts	that use these formats	848	861
+10-market-profiles.md	1	How to use this file	24	34
+10-market-profiles.md	2	China (mainland)	35	113
+10-market-profiles.md	3	Mongolia	114	174
+10-market-profiles.md	4	South Africa	175	232
+10-market-profiles.md	5	United Kingdom and EU	233	301
+10-market-profiles.md	6	India	302	359
+10-market-profiles.md	7	Canada	360	412
+10-market-profiles.md	8	UAE and Gulf (short)	413	431
+10-market-profiles.md	9	USA (short)	432	450
+10-market-profiles.md	10	Cross-market formatting cheat sheet	451	466
+10-market-profiles.md	11	Cross-market test checklist and report wording	467	483
+10-market-profiles.md	12	Unverified-item register	484	503
+11-input-modes.md	1	Detect the inputs	14	16
+11-input-modes.md	2	What runs with which input	17	29
+11-input-modes.md	3	Black-box substitutes for code-based checks	30	42
+11-input-modes.md	4	The never-stuck rule	43	48
+11-input-modes.md	5	URL-only specifics	49	55
+11-input-modes.md	6	Verdict and report when inputs are missing	56	61
+11-input-modes.md	7	If an input arrives later	62	64

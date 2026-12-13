@@ -1,0 +1,20 @@
+{
+  "p0": {
+    "total": 3,
+    "tested": 3,
+    "failed": 2
+  },
+  "p1": {
+    "total": 2,
+    "tested": 1
+  },
+  "types_run": [
+    "security",
+    "functional",
+    "performance",
+    "accessibility"
+  ],
+  "not_tested": [
+    "Real device checks: needs device"
+  ]
+}

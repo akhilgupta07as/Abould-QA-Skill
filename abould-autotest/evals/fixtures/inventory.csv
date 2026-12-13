@@ -1,0 +1,6 @@
+inv_id,role,module,screen,element,kind,seen_at
+INV-0001,anonymous,users,Admin API,list users,endpoint,GET /api/admin/users
+INV-0002,customer,orders,Order detail,read order,endpoint,GET /api/orders/{id}
+INV-0003,customer,orders,Orders,create order,form,/orders/new
+INV-0004,customer,coupons,Checkout,redeem coupon,action,/checkout
+INV-0005,admin,admin,Export,export button,action,/admin/export

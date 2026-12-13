@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "abould-autotest finding",
+  "type": "object",
+  "required": ["id","run_id","title","severity","status","type","area","role","where","steps","expected","actual","evidence","repro","build","fix","retest_status","ts"],
+  "additionalProperties": true,
+  "properties": {
+    "id": {"type":"string","pattern":"^F-[A-Z0-9]{2,8}-[0-9]{3,4}$","description":"F-<AREA>-<NNN>, unique per run"},
+    "run_id": {"type":"string","pattern":"^QA-[0-9]{8}-[0-9]{2}$"},
+    "title": {"type":"string","minLength":8},
+    "severity": {"type":"string","enum":["critical","high","medium","low"]},
+    "status": {"type":"string","enum":["confirmed","inferred","intermittent","dropped"]},
+    "classification": {"type":"string","enum":["product_defect","environment_fault","product_question"]},
+    "type": {"type":"string","minLength":2,"description":"testing type, e.g. security, functional, api, performance, accessibility, code_quality"},
+    "type_nos": {"type":"array","items":{"type":"integer","minimum":1}},
+    "area": {"type":"string","minLength":2},
+    "role": {"type":"string","minLength":1},
+    "env_class": {"type":"string","enum":["E0","E1","E2","E3"]},
+    "case_ids": {"type":"array","items":{"type":"string","minLength":3}},
+    "packet": {"type":"string"},
+    "where": {
+      "type":"object",
+      "properties": {
+        "url":{"type":"string"},"screen":{"type":"string"},"endpoint":{"type":"string"},
+        "file":{"type":"string"},"line":{"type":"integer","minimum":0}
+      }
+    },
+    "steps": {"type":"array","minItems":1,"items":{"type":"string","minLength":3}},
+    "expected": {"type":"string","minLength":3},
+    "simple_explanation": {"type":"string","description":"2-3 plain sentences for a non-technical owner: what you see, why it matters, what to fix"},
+    "actual": {"type":"string","minLength":3},
+    "evidence": {
+      "type":"array",
+      "items": {
+        "type":"object",
+        "required":["kind","path"],
+        "properties": {
+          "kind":{"type":"string","enum":["screenshot","video","har","log","snippet","tool","response","ledger"]},
+          "path":{"type":"string","minLength":1},
+          "sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}
+        }
+      }
+    },
+    "repro": {
+      "type":"object",
+      "required":["attempts","passes"],
+      "properties": {
+        "attempts":{"type":"integer","minimum":0},
+        "passes":{"type":"integer","minimum":0},
+        "intermittent":{"type":"boolean"}
+      }
+    },
+    "build": {
+      "type":"object",
+      "required":["commit"],
+      "properties": {"version":{"type":"string"},"commit":{"type":"string","minLength":1}}
+    },
+    "fix": {"type":"string"},
+    "effort": {"type":"string","enum":["S","M","L"]},
+    "impact": {"type":"string"},
+    "label": {"type":"string","description":"alias of status: confirmed, inferred, intermittent, environment_fault (also accepted capitalised); scripts/_compat.py maps it"},
+    "k_of_n": {"description":"intermittent rate, '2/5' or [2,5] = reproduced 2 of 5 tries; maps to repro.passes/attempts"},
+    "verification": {"type":"string","description":"how it was verified, e.g. 'reproduced twice in fresh context', 'read call path'"},
+    "commit": {"type":"string","description":"alias of build.commit"},
+    "issue": {"type":"string","description":"alias of actual (code-review wording)"},
+    "dedupe_key": {"type":"string"},
+    "verified_by": {"type":"string"},
+    "verified_at": {"type":"string"},
+    "retest_status": {"type":"string","enum":["not_retested","fixed_per_dev","confirmed_fixed","reopened","wontfix"]},
+    "retest": {
+      "type":"object",
+      "properties": {"run_id":{"type":"string"},"build":{"type":"string"},"date":{"type":"string"},"note":{"type":"string"}}
+    },
+    "first_seen_run": {"type":"string"},
+    "status_history": {"type":"array","items":{"type":"object"}},
+    "ts": {"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$"}
+  }
+}

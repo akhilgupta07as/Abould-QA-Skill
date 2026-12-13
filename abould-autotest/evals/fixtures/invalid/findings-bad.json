@@ -1,0 +1,186 @@
+[
+  {
+    "id": "F-AUTH-009",
+    "run_id": "QA-20261213-01",
+    "title": "x",
+    "severity": "severe",
+    "status": "confirmed",
+    "classification": "product_defect",
+    "type": "security",
+    "area": "authorization",
+    "role": "anonymous",
+    "env_class": "E1",
+    "case_ids": [],
+    "packet": "P03",
+    "where": {},
+    "steps": [
+      "Sign in as the role",
+      "Send the request",
+      "Observe the response"
+    ],
+    "expected": "Request is rejected with 401 or 403",
+    "actual": "Request succeeds with 200 and returns data",
+    "evidence": [],
+    "repro": {
+      "attempts": 2,
+      "passes": 1,
+      "intermittent": false
+    },
+    "build": {
+      "version": "1.4.2",
+      "commit": "abc1234"
+    },
+    "fix": "Add the missing check on the server.",
+    "effort": "S",
+    "dedupe_key": "f-auth-009",
+    "retest_status": "not_retested",
+    "ts": "2026-12-13"
+  },
+  {
+    "case_id": "ORD-CUS-009",
+    "status": "blocked",
+    "actual": "x",
+    "evidence": [],
+    "packet": "P03",
+    "tester": "t",
+    "ts": "2026-12-13T10:00:00Z",
+    "build": "abc1234"
+  },
+  {
+    "id": "F-AUTH-010",
+    "run_id": "QA-20261213-01",
+    "title": "Duplicate dedupe key example one",
+    "severity": "low",
+    "status": "confirmed",
+    "classification": "product_defect",
+    "type": "security",
+    "area": "auth",
+    "role": "a",
+    "env_class": "E1",
+    "case_ids": [],
+    "packet": "P03",
+    "where": {
+      "url": "/x"
+    },
+    "steps": [
+      "Sign in as the role",
+      "Send the request",
+      "Observe the response"
+    ],
+    "expected": "Request is rejected with 401 or 403",
+    "actual": "Request succeeds with 200 and returns data",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/F-AUTH-010-1.txt",
+        "sha256": "93663a888ed98fe857a13fd4489fdaef913741a67d820711c16963119687e7f5"
+      }
+    ],
+    "repro": {
+      "attempts": 2,
+      "passes": 2,
+      "intermittent": false
+    },
+    "build": {
+      "version": "1.4.2",
+      "commit": "abc1234"
+    },
+    "fix": "Add the missing check on the server.",
+    "effort": "S",
+    "dedupe_key": "same",
+    "retest_status": "not_retested",
+    "ts": "2026-12-13T10:00:00Z"
+  },
+  {
+    "id": "F-AUTH-011",
+    "run_id": "QA-20261213-01",
+    "title": "Duplicate dedupe key example two",
+    "severity": "low",
+    "status": "confirmed",
+    "classification": "product_defect",
+    "type": "security",
+    "area": "auth",
+    "role": "a",
+    "env_class": "E1",
+    "case_ids": [],
+    "packet": "P03",
+    "where": {
+      "url": "/y"
+    },
+    "steps": [
+      "Sign in as the role",
+      "Send the request",
+      "Observe the response"
+    ],
+    "expected": "Request is rejected with 401 or 403",
+    "actual": "Request succeeds with 200 and returns data",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/F-AUTH-011-1.txt",
+        "sha256": "53717e2614e24f4431187698e8a27223262e1ab4f14a12c9259aef59ebd14da9"
+      }
+    ],
+    "repro": {
+      "attempts": 2,
+      "passes": 2,
+      "intermittent": false
+    },
+    "build": {
+      "version": "1.4.2",
+      "commit": "abc1234"
+    },
+    "fix": "Add the missing check on the server.",
+    "effort": "S",
+    "dedupe_key": "same",
+    "retest_status": "not_retested",
+    "ts": "2026-12-13T10:00:00Z"
+  },
+  {
+    "id": "F-AUTH-012",
+    "run_id": "QA-20261213-01",
+    "title": "Intermittent but flag missing here",
+    "severity": "low",
+    "status": "intermittent",
+    "classification": "product_defect",
+    "type": "security",
+    "area": "auth",
+    "role": "a",
+    "env_class": "E1",
+    "case_ids": [
+      "NOPE-XXX-999"
+    ],
+    "packet": "P03",
+    "where": {
+      "url": "/z"
+    },
+    "steps": [
+      "Sign in as the role",
+      "Send the request",
+      "Observe the response"
+    ],
+    "expected": "Request is rejected with 401 or 403",
+    "actual": "Request succeeds with 200 and returns data",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/F-AUTH-012-1.txt",
+        "sha256": "fa04223d84a77b94e1b1e665f7d78cf00817594976ed76344f30ff8ff51f0a83"
+      }
+    ],
+    "repro": {
+      "attempts": 1,
+      "passes": 1,
+      "intermittent": true
+    },
+    "build": {
+      "version": "1.4.2",
+      "commit": "abc1234"
+    },
+    "fix": "Add the missing check on the server.",
+    "effort": "S",
+    "dedupe_key": "f-auth-012",
+    "retest_status": "not_retested",
+    "ts": "2026-12-13T10:00:00Z"
+  }
+]

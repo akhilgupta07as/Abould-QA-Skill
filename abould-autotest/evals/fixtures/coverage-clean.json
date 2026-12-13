@@ -1,0 +1,15 @@
+{
+  "p0": {
+    "total": 3,
+    "tested": 3,
+    "failed": 0
+  },
+  "p1": {
+    "total": 10,
+    "tested": 10
+  },
+  "types_run": [
+    "security",
+    "functional"
+  ]
+}

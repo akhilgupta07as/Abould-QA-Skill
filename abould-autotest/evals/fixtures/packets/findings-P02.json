@@ -1,0 +1,227 @@
+[
+  {
+    "id": "F-AUTH-001",
+    "run_id": "QA-20261213-01",
+    "title": "Admin user list is readable without signing in",
+    "severity": "critical",
+    "status": "confirmed",
+    "classification": "product_defect",
+    "type": "security",
+    "area": "authorization",
+    "role": "anonymous",
+    "env_class": "E1",
+    "case_ids": [
+      "USR-ANO-001"
+    ],
+    "packet": "P02",
+    "where": {
+      "endpoint": "GET /api/admin/users"
+    },
+    "steps": [
+      "Sign in as the role",
+      "Send the request",
+      "Observe the response"
+    ],
+    "expected": "Request is rejected with 401 or 403",
+    "actual": "Request succeeds with 200 and returns data",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/F-AUTH-001-1.txt",
+        "sha256": "05c28bef46a2d0ca588b5745e817481c324ecc427838b157096b688b00eb332d"
+      }
+    ],
+    "repro": {
+      "attempts": 2,
+      "passes": 2,
+      "intermittent": false
+    },
+    "build": {
+      "version": "1.4.2",
+      "commit": "abc1234"
+    },
+    "fix": "Add the missing check on the server.",
+    "effort": "S",
+    "dedupe_key": "f-auth-001",
+    "retest_status": "not_retested",
+    "ts": "2026-12-13T11:00:00Z",
+    "verified_by": "verifier-1",
+    "verified_at": "2026-12-13T11:00:00Z"
+  },
+  {
+    "id": "F-RACE-005",
+    "run_id": "QA-20261213-01",
+    "title": "Coupon can be redeemed more times than its limit",
+    "severity": "high",
+    "status": "intermittent",
+    "classification": "product_defect",
+    "type": "functional",
+    "area": "money",
+    "role": "customer",
+    "env_class": "E1",
+    "case_ids": [
+      "CPN-CUS-001"
+    ],
+    "packet": "P02",
+    "where": {
+      "endpoint": "POST /api/coupons/redeem"
+    },
+    "steps": [
+      "Sign in as the role",
+      "Send the request",
+      "Observe the response"
+    ],
+    "expected": "Request is rejected with 401 or 403",
+    "actual": "Request succeeds with 200 and returns data",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/F-RACE-005-1.txt",
+        "sha256": "94dd7ed2d2869efc782edf1acc0b3535ece3d1d7543773dec7b7827ff4a95f80"
+      }
+    ],
+    "repro": {
+      "attempts": 5,
+      "passes": 3,
+      "intermittent": true
+    },
+    "build": {
+      "version": "1.4.2",
+      "commit": "abc1234"
+    },
+    "fix": "Add the missing check on the server.",
+    "effort": "S",
+    "dedupe_key": "f-race-005",
+    "retest_status": "not_retested",
+    "ts": "2026-12-13T11:10:00Z"
+  },
+  {
+    "id": "F-ENV-006",
+    "run_id": "QA-20261213-01",
+    "title": "SMS provider returned 503 on password reset",
+    "severity": "medium",
+    "status": "confirmed",
+    "classification": "environment_fault",
+    "type": "functional",
+    "area": "auth",
+    "role": "anonymous",
+    "env_class": "E1",
+    "case_ids": [],
+    "packet": "P02",
+    "where": {
+      "endpoint": "POST /api/reset"
+    },
+    "steps": [
+      "Sign in as the role",
+      "Send the request",
+      "Observe the response"
+    ],
+    "expected": "Request is rejected with 401 or 403",
+    "actual": "Request succeeds with 200 and returns data",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/F-ENV-006-1.txt",
+        "sha256": "9c819154eea07c34f30b03e052e4f144be8296f2fb234c20ab3457c1ffcfd4db"
+      }
+    ],
+    "repro": {
+      "attempts": 2,
+      "passes": 2,
+      "intermittent": false
+    },
+    "build": {
+      "version": "1.4.2",
+      "commit": "abc1234"
+    },
+    "fix": "Add the missing check on the server.",
+    "effort": "S",
+    "dedupe_key": "f-env-006",
+    "retest_status": "not_retested",
+    "ts": "2026-12-13T11:12:00Z"
+  },
+  {
+    "id": "F-OLD-007",
+    "run_id": "QA-20261213-01",
+    "title": "Header logo misaligned on narrow screens",
+    "severity": "low",
+    "status": "confirmed",
+    "classification": "product_defect",
+    "type": "ui",
+    "area": "ui",
+    "role": "customer",
+    "env_class": "E1",
+    "case_ids": [],
+    "packet": "P02",
+    "where": {
+      "screen": "Header"
+    },
+    "steps": [
+      "Sign in as the role",
+      "Send the request",
+      "Observe the response"
+    ],
+    "expected": "Request is rejected with 401 or 403",
+    "actual": "Request succeeds with 200 and returns data",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/F-OLD-007-1.txt",
+        "sha256": "95c61dab54db818fb17118c627af0344def265155fa723b6e0e233d3459029b4"
+      }
+    ],
+    "repro": {
+      "attempts": 2,
+      "passes": 2,
+      "intermittent": false
+    },
+    "build": {
+      "version": "1.4.2",
+      "commit": "abc1234"
+    },
+    "fix": "Add the missing check on the server.",
+    "effort": "S",
+    "dedupe_key": "f-old-007",
+    "retest_status": "fixed_per_dev",
+    "ts": "2026-12-13T11:15:00Z"
+  },
+  {
+    "id": "F-DROP-008",
+    "run_id": "QA-20261213-01",
+    "title": "Possible SQL injection in search",
+    "severity": "high",
+    "status": "dropped",
+    "classification": "product_defect",
+    "type": "security",
+    "area": "data safety",
+    "role": "customer",
+    "env_class": "E1",
+    "case_ids": [],
+    "packet": "P02",
+    "where": {
+      "endpoint": "GET /api/search"
+    },
+    "steps": [
+      "Sign in as the role",
+      "Send the request",
+      "Observe the response"
+    ],
+    "expected": "Request is rejected with 401 or 403",
+    "actual": "Request succeeds with 200 and returns data",
+    "evidence": [],
+    "repro": {
+      "attempts": 2,
+      "passes": 0,
+      "intermittent": false
+    },
+    "build": {
+      "version": "1.4.2",
+      "commit": "abc1234"
+    },
+    "fix": "Add the missing check on the server.",
+    "effort": "S",
+    "dedupe_key": "f-drop-008",
+    "retest_status": "not_retested",
+    "ts": "2026-12-13T11:20:00Z"
+  }
+]

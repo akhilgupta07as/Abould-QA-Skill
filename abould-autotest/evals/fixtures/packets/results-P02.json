@@ -1,0 +1,63 @@
+[
+  {
+    "case_id": "USR-ANO-001",
+    "run_id": "QA-20261213-01",
+    "status": "pass",
+    "actual": "as observed",
+    "evidence": [],
+    "packet": "P02",
+    "tester": "tester-P02",
+    "ts": "2026-12-13T11:30:00Z",
+    "build": "abc1234"
+  },
+  {
+    "case_id": "CPN-CUS-001",
+    "run_id": "QA-20261213-01",
+    "status": "fail",
+    "actual": "as observed",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/CPN-CUS-001.txt"
+      }
+    ],
+    "packet": "P02",
+    "tester": "tester-P02",
+    "ts": "2026-12-13T11:10:00Z",
+    "build": "abc1234",
+    "finding_id": "F-RACE-005"
+  },
+  {
+    "case_id": "ORD-CUS-002",
+    "run_id": "QA-20261213-01",
+    "status": "pass",
+    "actual": "as observed",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/ORD-CUS-002.txt"
+      }
+    ],
+    "packet": "P02",
+    "tester": "tester-P02",
+    "ts": "2026-12-14T09:00:00Z",
+    "build": "def5678"
+  },
+  {
+    "case_id": "ADM-ADM-001",
+    "run_id": "QA-20261213-01",
+    "status": "waived",
+    "actual": "as observed",
+    "evidence": [
+      {
+        "kind": "response",
+        "path": "qa/evidence/ADM-ADM-001.txt"
+      }
+    ],
+    "packet": "P02",
+    "tester": "tester-P02",
+    "ts": "2026-12-13T11:11:00Z",
+    "build": "abc1234",
+    "waiver_quote": "skip the admin export, not in scope"
+  }
+]

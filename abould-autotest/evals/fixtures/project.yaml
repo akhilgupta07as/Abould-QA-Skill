@@ -1,0 +1,16 @@
+# qa/project.yaml (fixture)
+project: sample-app
+env_class: E1
+allowed_hosts:
+  - 127.0.0.1:8765
+  - "*.staging.example.test"
+  - prod.example.test      # listed so the production read-only rule is what refuses, not the allow-list
+production_hosts: [prod.example.test]
+fence_list:
+  - /api/admin/billing/charge
+approved_fenced: []
+allowed_writes:
+  - "POST /api/orders"
+  - "POST /api/coupons/redeem"
+rate_limits:
+  per_second: 20   # fast for local tests

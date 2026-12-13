@@ -1,0 +1,115 @@
+# qa/project.yaml : give once per project, never repeat.
+# NEVER write real passwords or keys here. Point to GitHub Secrets or a local untracked file.
+
+project:
+  name: ""
+  client: ""
+  platforms: [web, android, ios, backend]     # remove what does not apply
+  environments:
+    live_urls: {public: "", admin: "", api: ""}
+    staging_exists: false                      # if false, live systems are read-only for side-effect actions (unless the owner approves a pre-launch environment, see environment_approval)
+    staging_urls: {public: "", admin: "", api: ""}
+    openapi: ""
+  builds:
+    android: ""                                # APK/AAB path or store link, plus version and build number
+    ios: ""
+    release_build_available: false             # release builds behave differently from debug
+
+stack:                                         # detected by the agent (references/07-stack-adaptation.md part A); correct if wrong
+  languages: []                                # e.g. typescript, dart, python, php, java, go
+  frontend: []                                 # e.g. next, react, vue, flutter-web
+  mobile: []                                   # e.g. flutter, react-native, kotlin, swift
+  backend: []                                  # e.g. node-express, nestjs, django, laravel, spring, firebase-functions
+  databases: []                                # e.g. postgresql, mongodb, mysql, firestore, redis
+  orm: []                                      # e.g. prisma, mongoose, sqlalchemy
+  hosting: []                                  # e.g. vercel, aws, gcp, vps-nginx, docker
+  payments: []                                 # e.g. stripe, qpay, wechat-pay, alipay, razorpay
+  unknown_or_rare: []                          # anything with no sheet yet: fallback procedure part E
+
+sources:
+  repos: []                                    # owner/name and branch
+  figma: {file_key: "", nodes: []}
+  requirements: []                             # PRD, handbook, role docs, business rules links
+  local_folder: ""                             # folder on the user's computer
+
+roles:                                         # one line per role, credentials by reference only
+  - {role: "", login_ref: "", notes: ""}       # include restricted, suspended, 2FA, manager
+  # totp_secret_ref: ""                        # for admin 2FA cases
+
+test_access:
+  otp: ""                                      # fixed test numbers and codes, or test-only bypass
+  payments: ""                                 # test keys or provider sandbox; test cards
+  captcha: ""                                  # off in staging, or always-pass test keys
+  email_sandbox: ""                            # Yopmail/Mailtrap/example.com
+  push_test_devices: []                        # never real customers' devices
+  session_note: ""                             # for example one session per account; separate CI QA admin
+
+business_rules:                                # written rules with real numbers; live product beats Figma samples
+  - ""
+
+go_ahead_list:                                 # default: reversible only
+  allowed: []                                  # name any extra: broadcast, push send, refunds, imports, maintenance mode
+  never: ["production writes", "real payments", "real customers"]
+
+budget:
+  max_parallel_testers: 2                      # never above 5 browser agents
+  max_cases_per_packet: 40
+  max_tool_calls_per_packet: 150               # or agent turns, whichever the tool exposes
+  max_minutes_per_packet: 45
+  max_packets_per_session: 12
+  ask_meter_every_n_packets: 6
+  model_per_tier: {tier1: "none", tier2: "cheap", tier3: "cheap-then-strong-for-verifier"}
+  stop_at_session_percent: 80                  # the agent asks the user for the meter; it cannot read it
+  resume_schedule: ""
+
+reporting:
+  format: "Abould branded PDF"
+  sheet_url: ""
+  developer_message_tone: "firm manager"
+  file_name_pattern: "<Client>_<Platform>_QA_Report.pdf"
+
+known_problems: []                             # rules learned from past runs on this project
+
+# Added after the Revved and Mprar runs (see references/08-run-lessons-and-patterns.md)
+fence_list: []                                 # endpoints, pages, scripts agents must NEVER call (dev, simulate, reset, trigger-cron, seed)
+rate_limits:                                    # agents log in once per role; per_second is the shared ceiling for all agents (qa_http.py)
+  auth: ""                                     # e.g. "20 per 15 min per IP"
+  general: ""
+  per_second: 2
+production_only_build: false                   # true = app can only reach production; use local-only patch and guards (08 A1)
+toolchain: {flutter: "", dart: "", jdk: "", node: "", gradle: "", xcode: ""}   # pinned versions
+second_tenant: ""                              # second company or tenant for isolation tests, by reference
+rare_roles_without_account: []                 # roles that exist but have no test account
+test_inbox: ""                                 # mail catcher or inbox for OTP and invite emails
+third_party_sandboxes: {storage: "", push: "", email: "", google_signin: "", payments: ""}   # or "stub"
+open_decisions: []                             # D-numbered client questions; testers record the assumption used
+devices: {android_real: "", ios_real: "", browserstack: "", extra_browsers: []}
+cleanup: {tag_prefix: "QA-", cleanup_script: "", delete_allowed: false}
+
+# Added for the v2.1 fixes (SKILL.md sections 0, 1b, 1c, 2, 4, 6)
+run_mode: "audit"                              # audit | retest | regression_on_diff | resume | quick_p0
+retest_of_run: ""                              # run ID of the earlier run when run_mode is retest
+environment_approval:                          # the ONLY way an environment becomes E2 (live but pre-launch). Written by the owner, never by the agent.
+  environment: ""                              # exact URL or name, for example the live admin URL
+  no_real_users: false                         # owner confirms there are no real users or customers
+  allowed_actions: []                          # exact actions allowed, for example: create tagged test listing, edit and restore a setting
+  approved_by: ""
+  quote_and_date: ""                           # owner's words and date
+runners: {cloud_shell: "unknown", user_computer_shell: "unknown", browser_pane: "unknown", ci_runner: "unknown"}   # ok | blocked | unknown, from the reachability probe
+env_class: "E3"                                # E0 local, E1 shared staging, E2 live pre-launch (needs environment_approval below), E3 live with real users or unknown. Unknown = E3. Only the owner changes this line. qa_http.py reads it here at top level.
+allowed_hosts: []                              # the only hosts agents may call (host, host:port or *.suffix); empty = every call refused
+production_hosts: []                           # hosts with real users; reads only (GET/HEAD), never any write or load
+approved_fenced: []                            # fenced URL patterns the owner approved in writing (normally empty)
+allowed_writes: []                             # exact state-changing calls allowed on E1-E3, each with its undo
+build: {version: "", commit: "", branch: ""}   # pinned target; the lead re-checks at every packet
+approved_downloads: []                         # name, source, size; nothing is downloaded before approval
+nfr: {users: "", peak_rps: "", p95_ms: "", availability: ""}
+markets: []                                    # countries; see references/10-market-profiles.md
+languages: []
+legal_regimes: []                              # for example POPIA, UK GDPR, PIPL; technical checks only, legal sign-off needed
+supported: {browsers: [], android_min: "", ios_min: ""}
+release_date: ""
+risk_appetite: ""                              # low | medium | high; decides how strict the verdict conditions are
+ai_features: {used: false, provider: "", model: "", eval_budget: "", red_team_approval: ""}   # written approval needed for red-team tests
+ci_guardrails: {secrets_in_ci_only: true, repo_token_read_only: true, max_runs_per_day: 4, kill_switch_file: "qa/STOP", owner: ""}
+developer_tracker: {kind: "", export_format: "csv"}   # csv | clickup | github

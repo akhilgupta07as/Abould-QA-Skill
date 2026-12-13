@@ -1,0 +1,12 @@
+case_id,module,sub_module,role,title,preconditions,steps,test_data,expected,priority,type_no,req_ref,inv_ref,status
+USR-ANO-001,users,list,anonymous,Admin list without token is denied,none,GET /api/admin/users,,401 or 403,P0,12,R-001,INV-0001,not_run
+ORD-CUS-001,orders,detail,customer,Read own order,signed in,GET /api/orders/1,,200 with own order,P0,12,R-002,INV-0002,not_run
+ORD-CUS-002,orders,detail,customer,Read another user's order is denied,signed in,GET /api/orders/2,,403 or 404,P0,12,R-002,INV-0002,not_run
+ORD-CUS-003,orders,create,customer,Create order with quantity 5,signed in,POST /api/orders qty 5,qty=5,201 total 50,P1,5,R-003,INV-0003,not_run
+ORD-CUS-004,orders,create,customer,Create order with quantity 5,signed in,POST /api/orders qty 5,qty=5,201 total 50,P1,5,R-003,INV-0003,not_run
+ORD-CUS-005,orders,create,customer,Create order with quantity zero,signed in,POST /api/orders qty 0,qty=0,works,P1,5,R-003,INV-0003,not_run
+CPN-CUS-001,coupons,redeem,customer,Redeem coupon,signed in,POST redeem,,,P0,5,R-004,INV-0004,blocked
+CPN-CUS-002,coupons,redeem,customer,Redeem coupon twice in parallel,signed in,2 parallel POST,,Only 1 of 1 succeeds,P0,5,,,blocked
+SRC-CUS-001,orders,search,customer,Search with empty query is rejected,signed in,GET /api/orders?q=,,Empty-state message shown,P2,5,R-003,INV-0003,blocked
+PAY-CUS-001,orders,pay,customer,Scheduled charge runs on its date,signed in,wait for date,,Charge created,P1,5,R-003,INV-0003,deferred
+ADM-ADM-001,admin,export,admin,Export without admin role is denied,signed in,GET /admin/export,,403,P2,12,R-001,INV-0001,waived
