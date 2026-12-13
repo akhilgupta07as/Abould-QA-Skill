@@ -181,6 +181,24 @@ if python3 -c "import reportlab" 2>/dev/null; then
  [ ! -e $T/l.pdf ] && chk "no pdf written on scrub block" 0 0 || chk "no pdf written on scrub block" 1 0
  python3 -c "import openpyxl;wb=openpyxl.load_workbook('$T/r.xlsx');print(','.join(wb.sheetnames))" > $T/sh.txt; has "workbook tabs" "Summary,Bugs,Test Cases" "$(cat $T/sh.txt)"
 else echo "SKIP qa_report_pdf (reportlab missing)"; fi
+
+echo "## qa_login.py"
+LP=8766; python3 sample-app/app.py --port $LP >$T/app2.log 2>&1 & APP2=$!; sleep 1
+mkdir -p $T/lg/qa/.auth; printf 'env_class: E1\nallowed_hosts:\n  - 127.0.0.1:%s\nproduction_hosts: []\nrate_limits:\n  per_second: 20\nlogin:\n  url: /api/login\n  user_field: name\n  pass_field: password\n  token_path: token\n' $LP > $T/lg/qa/project.yaml
+LG="$PY $PWD/$S/qa_login.py"; ( cd $T/lg
+ QA_TMP_USER=alice QA_TMP_PASS=alice-demo-pw $LG store --role customer >/dev/null; echo $? > rc1
+ $LG login --role customer > out1.txt; echo $? > rc2; $LG header --role customer > hdr.txt; echo $? > rc3
+ $LG login --role nobody > out3.txt; echo $? > rc4
+ QA_TMP_USER=alice QA_TMP_PASS=wrong $LG store --role bad >/dev/null; $LG login --role bad >/dev/null; echo $? > rc5
+ sed -i 's/E1/E3/' qa/project.yaml; $LG login --role customer > out6.txt; echo $? > rc6 )
+chk "store credentials" "$(cat $T/lg/rc1)" 0; chk "auto login works on E1" "$(cat $T/lg/rc2)" 0
+has "login output masks token" "masked" "$(cat $T/lg/out1.txt)"; hasnt "login output hides password" "alice-demo-pw" "$(cat $T/lg/out1.txt)"
+has "header is a bearer line" "Authorization: Bearer" "$(cat $T/lg/hdr.txt)"
+chk "session file is owner-only" "$(stat -c %a $T/lg/qa/.auth/customer.json 2>/dev/null || stat -f %Lp $T/lg/qa/.auth/customer.json)" 600
+chk "missing credentials exit 3" "$(cat $T/lg/rc4)" 3; chk "wrong password exit 4" "$(cat $T/lg/rc5)" 4
+chk "E3 refused exit 2" "$(cat $T/lg/rc6)" 2
+n=$((n+1)); if grep -q "alice-demo-pw" $T/lg/qa/ledger.jsonl 2>/dev/null; then echo "FAIL ledger holds password"; fails=$((fails+1)); else echo "PASS ledger holds no password"; fi
+kill $APP2 2>/dev/null
 echo "TOTAL checks: $n, failed: $fails"
 rm -rf "$T"
 exit $fails

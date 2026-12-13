@@ -32,7 +32,8 @@ KEYS = {"PROJECT_NAME", "CLIENT", "PRODUCT_TYPE", "URL", "REPO_PATH_OR_URL", "RE
         "ENVIRONMENT", "ENVIRONMENT_CONFIRMED_BY", "LIVE_URL_READ_ONLY", "ACCOUNT", "TEST_OTP", "PAYMENT_TEST_KEYS", "TEST_INBOX",
         "CAPTCHA", "ROLES_WITHOUT_ACCOUNT", "ALLOWED_ACTION", "NEVER_CALL", "NO_REAL_USERS_CONFIRMED", "OWNER_NAME",
         "OWNER_APPROVAL_QUOTE", "APPROVAL_DATE", "LOAD_TEST", "MARKETS", "LANGUAGES", "BROWSERS", "ANDROID_MIN", "KNOWN_PROBLEMS",
-        "RUN_MODE", "USAGE_STOP_PERCENT", "MAX_PARALLEL_TESTERS"}
+        "RUN_MODE", "USAGE_STOP_PERCENT", "MAX_PARALLEL_TESTERS",
+        "AUTO_LOGIN", "LOGIN_URL", "LOGIN_STYLE", "LOGIN_USER_FIELD", "LOGIN_PASS_FIELD", "LOGIN_TOKEN_PATH", "LOGIN_USER_SELECTOR", "LOGIN_PASS_SELECTOR", "LOGIN_SUBMIT_SELECTOR"}
 ENVS = {"LOCAL": "E0", "STAGING": "E1", "LIVE_PRE_LAUNCH": "E2", "LIVE_WITH_USERS": "E3", "NOT_SURE": "E3"}
 MODES = {"audit", "retest", "regression_on_diff", "resume", "quick_p0"}
 
@@ -187,6 +188,16 @@ def build(d):
     ya("rare_roles_without_account:\n%s" % (lst(csv(f("ROLES_WITHOUT_ACCOUNT"))) or "  []"))
     ya("test_access:\n  otp: %s\n  payments: %s\n  captcha: %s\n  email_sandbox: %s" % (q(f("TEST_OTP")), q(f("PAYMENT_TEST_KEYS")), q(f("CAPTCHA")), q(f("TEST_INBOX"))))
     ya("test_inbox: %s" % q(f("TEST_INBOX")))
+    auto = f("AUTO_LOGIN").lower().startswith("yes") and env_class in ("E0", "E1") and has("LOGIN_URL")
+    if f("AUTO_LOGIN").lower().startswith("yes") and not auto:
+        notes.append("AUTO_LOGIN ignored: it needs LOCAL or confirmed STAGING and a LOGIN_URL. Real or live logins are never automated; guided login is used instead.")
+    if auto:
+        ya("login:\n  style: %s\n  url: %s\n  user_field: %s\n  pass_field: %s\n  token_path: %s\n  user_selector: %s\n  pass_selector: %s\n  submit_selector: %s" % (
+            q(f("LOGIN_STYLE") or "json"), q(f("LOGIN_URL")), q(f("LOGIN_USER_FIELD") or "email"), q(f("LOGIN_PASS_FIELD") or "password"),
+            q(f("LOGIN_TOKEN_PATH") or "token"), q(f("LOGIN_USER_SELECTOR")), q(f("LOGIN_PASS_SELECTOR")), q(f("LOGIN_SUBMIT_SELECTOR"))))
+        notes.append("Automatic login is on: store each test account once with scripts/qa_login.py store (values never go in this form).")
+    elif roles:
+        missing.append(("automatic login is off", "the owner must type each login in a sign-in window, or those roles are skipped", "needs_creds"))
     ya("load_test_allowed: %s\nload_test_window: %s" % ("true" if load_ok else "false", q(load if load_ok else "")))
     ya("markets:\n%s\nlanguages:\n%s" % (lst(csv(f("MARKETS"))) or "  []", lst(csv(f("LANGUAGES"))) or "  []"))
     ya("supported:\n  browsers:\n%s\n  android_min: %s" % (lst(csv(f("BROWSERS")), "    ") or "    []", q(f("ANDROID_MIN"))))

@@ -54,3 +54,6 @@ Converts the one-page project form (`references/PROJECT-FORM.txt`) to `qa/projec
 
 ## qa_report_pdf.py
 Builds the fixed-layout Abould PDF and optional xlsx workbook from `merged.json` and `report_data.json`. Needs reportlab (workbook: openpyxl, Pillow). Exit 4 scrub hit, 5 missing evidence (strict), 6 undrawable characters (strict).
+
+## qa_login.py
+Automatic sign-in with TEST accounts on E0/E1 only. Commands: store, check, login, header. Credentials live only in the environment or `qa/.auth/credentials.env` (0600). Exit 2 refused, 3 no credentials, 4 sign-in failed, 5 target error, 6 Playwright missing (browser style).

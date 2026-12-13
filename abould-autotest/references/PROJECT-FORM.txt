@@ -29,6 +29,17 @@ LIVE_URL_READ_ONLY:         # optional: a real live address that may be looked a
 # Example:  ACCOUNT: customer | 1Password item "Vatan customer test" | one session per account
 ACCOUNT:
 ACCOUNT:
+# Automatic sign-in (test accounts on LOCAL or confirmed STAGING only). Passwords never go in this form:
+# give them to the agent once in chat as "test account for <role>: user / password" and it stores them in an owner-only file.
+AUTO_LOGIN:                 # yes or no
+LOGIN_URL:                  # for example /api/auth/login (the sign-in endpoint) or the sign-in page for LOGIN_STYLE: browser
+LOGIN_STYLE:                # json (default) or browser
+LOGIN_USER_FIELD:           # json field for the user name, default email
+LOGIN_PASS_FIELD:           # default password
+LOGIN_TOKEN_PATH:           # where the token is in the answer, default token (dots for nesting, for example data.accessToken)
+LOGIN_USER_SELECTOR:        # browser style only: CSS selector of the user box
+LOGIN_PASS_SELECTOR:        # browser style only
+LOGIN_SUBMIT_SELECTOR:      # browser style only
 TEST_OTP:                   # fixed test phone numbers and codes, or "test bypass in staging". Test values only
 PAYMENT_TEST_KEYS:          # where the payment provider TEST keys are kept (never live keys)
 TEST_INBOX:                 # mail catcher or test inbox for OTP and invite emails
