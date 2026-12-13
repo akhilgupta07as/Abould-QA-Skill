@@ -9,7 +9,8 @@ Standard library only. Works the same for any tool (Claude, Antigravity, Codex, 
   fail   --packet P01 --reason T agent crashed or gave up: re-queue once, then mark needs lead and move on
   reap                           release claims with no heartbeat for stale-minutes (also done inside next)
   status                         6-line summary; also writes qa/PROGRESS.md and qa/STATE.md
-  finish [-- extra args for qa_report_pdf.py]   validate, merge, build report data, build PDF + workbook (stops at the first failure)
+  finish [-- extra args for qa_report_pdf.py]   runs qa_stopgate.py first (exit 11 while work remains; --force skips), then validate, merge,
+                                                build report data, build PDF + workbook (stops at the first failure)
 
 State: qa/state.json (single source of truth; every change under a lock), claims in qa/claims/<packet>.json, testers write only
 qa/findings/<packet>.json and qa/results/<packet>.json. The runner never reads findings text, only case ids.
@@ -136,6 +137,13 @@ def main(argv=None):
 
     if a.cmd == "finish":
         py = [sys.executable, "-I"]
+        if "--force" in extra or "--force" in a.rest:
+            extra = [x for x in extra if x != "--force"]; a.rest = [x for x in a.rest if x != "--force"]
+        else:
+            gate = subprocess.run(py + [os.path.join(HERE, "qa_stopgate.py"), "--qa", qa], capture_output=True, text=True)
+            if gate.returncode == 1:
+                print("stop gate: KEEP_WORKING. Finish refused (exit 11). Do the work below, then run finish again.")
+                print(gate.stdout.strip()[-1500:]); return 11
         steps = [("validate", py + [os.path.join(HERE, "validate_findings.py"), os.path.join(qa, "findings"), os.path.join(qa, "results")] + (["--cases", os.path.join(qa, "cases.csv")] if os.path.exists(os.path.join(qa, "cases.csv")) else [])),
                  ("merge", py + [os.path.join(HERE, "merge_findings.py"), "--in", os.path.join(qa, "findings"), "--in", os.path.join(qa, "results"), "--out", os.path.join(qa, "merged.json")]),
                  ("report data", py + [os.path.join(HERE, "build_report_skeleton.py"), "--merged", os.path.join(qa, "merged.json")] + (["--coverage", os.path.join(qa, "coverage.json")] if os.path.exists(os.path.join(qa, "coverage.json")) else []) + (["--ledger", os.path.join(qa, "ledger.jsonl")] if os.path.exists(os.path.join(qa, "ledger.jsonl")) else []) + ["--out", os.path.join(qa, "report_data.json")]),

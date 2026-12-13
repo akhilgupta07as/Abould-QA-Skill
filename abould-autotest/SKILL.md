@@ -1,12 +1,14 @@
 ---
 name: "abould-autotest"
-version: "2.2"
+version: "2.3"
 description: "Autonomous QA for apps, websites and backends: test my app, find bugs, write test cases, QA this site, security test, API test, performance test, mobile or accessibility check, retest fixes, regression after a commit, release check. Give a repo, a live URL or a PRD; any one is enough, and missing inputs (no code, no accounts, no build) are skipped without getting stuck. A lead agent plans by risk, runs verified tests under strict safety rules and delivers an Abould branded PDF with a one-page owner decision sheet. Not for building features."
 ---
 
-# Abould AutoTest (v2.2)
+# Abould AutoTest (v2.3)
 
 End-to-end testing with little prompting. The user gives any of: **code** (folder/repo), **URL**, **PRD/requirements**. One input is enough; more gives deeper coverage. Infer, assume, record assumptions, keep going until the exit criteria in section 10 hold.
+
+**AUTOPILOT (read first, overrides every habit of stopping): one prompt in, one finished report out.** The owner never types "continue", "next step" or "go on". You do not end your turn, write a final message, ask "do you want me to...", offer options or wait for a yes while ANY work you can do alone remains. You may stop only when `python3 -I scripts/qa_stopgate.py --qa qa` prints DONE (exit 0) or OWNER_ONLY (exit 10). If it prints KEEP_WORKING (exit 1), do the listed work now and run it again. Details: section 4a.
 
 **First actions, in this order:** (1) Read section 0 (safety) in full. (2) Within your first reply send the **Owner Decision Sheet, intake part** (T7, `references/09-templates.md`): what you found, what you assume, the environment class, what is missing, the plan size and at most 5 Yes/No questions with defaults; then start working without waiting. (3) Read the reference sections only as section 5 says. **Language:** reply in English only, even if the owner writes Hindi or Hinglish (he often dictates by voice, so expect typos and mixed language: read for meaning, never ask him to rewrite). Use short plain sentences, no QA jargon; the owner is not a QA expert, so hand him decisions, not data (section 8).
 
@@ -65,7 +67,7 @@ Details and tables: `references/11-input-modes.md`. Rules:
 Report each as Ready / Missing / Unknown:
 0. **Reachability.** From each surface (cloud shell, user's computer shell, browser pane, CI runner) send one read-only request to each target host; record `runners:` in `qa/project.yaml` (`ok|blocked|unknown`). Never assume CI can reach the target (China, IP allow-lists, staging firewall). Decision table in section 6.
 1. **Environment:** which backend does the build point to? Production or staging/local? Find project IDs, base URLs, build flavors. Record the class E0-E3 and its evidence; the class decides what may be written (1a).
-2. **Test accounts:** one per role (or one with an in-app role switch; include restricted, suspended, 2FA, manager), found in seed/fixture/README/test-setup files or creatable through the app's own sign-up on the test environment. Missing: ask developers (list roles). Note one-session-per-account rules.
+2. **Test accounts:** one per role (or one with an in-app role switch; include restricted, suspended, 2FA, manager), found in seed/fixture/README/test-setup files or creatable through the app's own sign-up on the test environment. Missing: ask developers (list roles). Note one-session-per-account rules. **Counterpart accounts:** where two roles interact (client and provider, buyer and seller, user and admin), plan a SECOND account so one can act and the other can receive (booking, chat, order, dispute, approval). Because the agent never types a password, ask for ALL needed sign-ins in ONE guided session at intake (T7 ask list, written to `qa/asks.jsonl`), so the owner types them once at the start and the run never has to stop for one later. An account that is created later is a new ask only if it was not listed at intake.
 3. **OTP:** fixed test numbers and codes, or a test-only bypass. Missing: ask developers (Firebase Auth: Authentication > Sign-in method > Phone > test numbers).
 4. **Payments:** test keys or provider sandbox, webhooks pointed at the test backend. Never live keys.
 5. **CAPTCHA/bot protection:** off in staging or provider test keys.
@@ -154,7 +156,21 @@ One **lead agent** owns the run (prompt T4). The user talks only to the lead.
 12. **Respect the target.** Read its rate limits first, log in once per role and reuse tokens, stop a thread on the first 5xx or 429 and back off. Agents took staging down twice in one run (`references/08-run-lessons-and-patterns.md` part A).
 13. **Progress for the human.** Regenerate `qa/PROGRESS.md` after each packet (done/blocked/not run by priority, findings by severity, budget used, next 3 actions). Answer "status" in 6 lines from it.
 14. **Session boundary.** Before the session ends or the computer may sleep: write STATE.md, list running processes, tell the user exactly how to resume and what is unfinished. Keep-awake: macOS `caffeinate -dimsu`, Windows `powercfg` or execution-state request, Linux `systemd-inhibit`. A heartbeat gap means a sleep: release the claim. Scheduled steps cannot show permission prompts: say so and stop cleanly instead of looping.
-15. **Loop** until the exit criteria hold. Keep the chat open for new instructions (log them, 1).
+15. **Loop** until `qa_stopgate.py` says DONE or OWNER_ONLY (4a). Keep the chat open for new instructions (log them, 1).
+
+### 4a. Autopilot and the stop gate (no hand-back)
+
+The failure this section prevents: the agent finished a first pass, wrote a summary, ended with "next, if you want..." and the owner had to type a second prompt. That is a defect of the skill, not a feature.
+
+1. **After every packet and before any final message run** `python3 -I scripts/qa_stopgate.py --qa qa`. It reads `qa/cases.csv`, results, findings, `qa/asks.jsonl` and `qa/passes.jsonl`.
+   - **KEEP_WORKING (exit 1):** do the listed items now, in order, without sending a message. Never ask permission to do them.
+   - **OWNER_ONLY (exit 10):** every remaining item needs the owner (a password to type, a counterpart account, a go-ahead). Send ONE message listing all of them with the exact steps, then end the turn. This is the only allowed stop besides DONE.
+   - **DONE (exit 0):** write the final message.
+2. **What always keeps you working:** a case with no result or `not_run`; a failure with no finding; a case blocked for a reason you can try another way (write `attempts` in its result; one retry by a different route is enough); a finding that is only "inferred" or reproduced once (reproduce it a second time in a fresh context, or write `cannot_reproduce_reason`); fewer than 2 passes on record (append a line to `qa/passes.jsonl` after each pass: pass number, cases run, new confirmed findings); an untested P0 case.
+3. **Never stop on these:** "a second account is missing" (park those cases as `needs_creds`, write the ask to `qa/asks.jsonl`, keep testing everything else, and put the ask into the one batched message at the end), a first report being ready, a long run, a pass that found bugs. Send a short progress line with SendUserMessage at most once per packet, never as a question.
+4. **Pass loop:** pass 1 runs every case. Pass 2 re-opens the coverage matrix, takes untouched inventory rows, re-verifies single-sighting findings and areas with most bugs, and tries every owner-blocked item again in case access arrived. Pass 3 only if pass 2 found 1 or more new confirmed findings per 50 cases.
+5. **Final message lint:** write the draft to a file and run `qa_stopgate.py --qa qa --message draft.txt`. Phrases such as "if you want", "want me to", "should I", "would you like", "let me know if" are an error unless the state is OWNER_ONLY (where they may appear inside the one batched ask). Final messages state results, what was done and what the owner must do; they never offer optional extra work.
+6. A safety rule always beats autopilot: if the next item would break section 0 (real credentials, production writes, CAPTCHA, an unconfirmed environment), park it as an owner item. Do not skip the rule to keep going.
 
 ## 5. Testing types and where the checklists are
 
@@ -260,13 +276,15 @@ Run `scripts/scrub.py` over `qa/` and the PDF text before anything leaves: secre
 ## 10. Exit criteria (when "done")
 
 1. Every coverage-matrix row is tested, or marked blocked, deferred, waived or needs_human with a reason code; types skipped for a missing input are in the Skipped table (1e).
-2. Every finding is verified (7.12) or labelled inferred.
+2. Every finding is verified (7.12) or labelled inferred after two reproduction attempts (`cannot_reproduce_reason` written when a second attempt failed).
 3. **Stop passes** when a pass yields fewer than 1 new confirmed finding per 50 cases run, or after 3 passes, whichever comes first.
 4. If the repo is writable (rule 7) and the target reachable from CI, the main flows are delivered as a rerunnable suite; otherwise delivered as a zip and marked "Not run: no CI reachability".
 5. `scripts/validate_findings.py` passes, the scrub is clean, PDF rendered and visually checked, counts match.
 6. Test devices closed, settings reset, ledger and residual state listed, `.auth` deleted.
 
-Final chat message = the Owner Decision Sheet text (8), then what was not covered and the first action to take.
+7. `python3 -I scripts/qa_stopgate.py --qa qa` printed DONE or OWNER_ONLY (4a). This is the only test of "finished"; a feeling of being done does not count.
+
+Final chat message = the Owner Decision Sheet text (8), then what was not covered and what the owner must do (as statements, never as offers or questions, except the batched owner asks of state OWNER_ONLY).
 
 ## 11. Limits to state in every report
 

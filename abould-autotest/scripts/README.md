@@ -61,5 +61,8 @@ Automatic sign-in with TEST accounts on E0/E1 only. Commands: store, check, logi
 ## qa_runner.py
 Packet planning, claims, heartbeats, retries, resume, status and one-command finish (validate, merge, report data, PDF, workbook). Exit 7 session budget, 8 none free, 9 all done, 3/4 incomplete results.
 
+## qa_stopgate.py
+The "may I stop now?" gate. Exit 0 DONE, 10 OWNER_ONLY (send one batched ask), 1 KEEP_WORKING (do the listed work, never ask permission). `--message FILE` rejects hand-back phrases ("if you want", "want me to", "should I"). `qa_runner.py finish` runs it first and refuses with exit 11 while work remains.
+
 ## gen_regression.py
 Turns findings and passing results that carry a `regression` block into Python API tests, Playwright specs, Maestro flows and a GitHub Actions workflow.

@@ -228,6 +228,62 @@ python3 sample-app/app.py --port 8767 >$T/app3.log 2>&1 & APP3=$!; sleep 1
 o=$(cd $GR/http && BASE_URL=http://127.0.0.1:8767 QA_CUSTOMER_USER=alice QA_CUSTOMER_PASS=alice-demo-pw python3 -m unittest -v test_regression_http 2>&1); rc=$?
 chk "tests fail while the bugs exist" $rc 1; has "bug test names the finding" "F-AUTH-001" "$o"; has "guard test passes" "health ok ... ok" "$o"; has "login-based bug test fails too" "F-AUTH-003 step 1: expected status" "$o"
 kill $APP3 2>/dev/null
+
+echo "## qa_stopgate.py (autopilot: no hand-back)"
+G="$PY $PWD/$S/qa_stopgate.py"; SG=$T/sg; mkdir -p $SG/qa/packets
+mk(){ python3 - "$SG/qa" "$@" <<'PYEOF'
+import sys,json,csv,os
+qa=sys.argv[1]; mode=sys.argv[2]
+cases=[("ACC-USR-001","P0"),("ACC-USR-002","P1"),("CHT-USR-001","P1"),("ORD-USR-001","P0")]
+w=csv.writer(open(qa+"/cases.csv","w",newline="")); w.writerow(["case_id","priority"]); [w.writerow(c) for c in cases]
+def res(cid,st,**k):
+    r={"case_id":cid,"status":st,"actual":"x","evidence":[],"packet":"P01","tester":"t","ts":"2026-12-13T10:00:00Z","build":"b"}; r.update(k); return r
+def fnd(fid,att,ps,st="confirmed",**k):
+    f={"id":fid,"status":st,"classification":"product_defect","repro":{"attempts":att,"passes":ps},"ts":"2026-12-13T10:00:00Z"}; f.update(k); return f
+R=[];F=[];P=[];A=[]
+if mode=="netly":        # first pass only, one case never run, a failure without a finding, inferred finding, no second pass
+    R=[res("ACC-USR-001","pass"),res("ACC-USR-002","fail"),res("CHT-USR-001","blocked",blocked_reason="needs_creds")]
+    F=[fnd("F-UX-004",1,1,st="inferred")]
+elif mode=="clean":      # everything done, findings reproduced twice, two passes, last one quiet
+    R=[res("ACC-USR-001","pass"),res("ACC-USR-002","fail",finding_id="F-UX-004"),res("CHT-USR-001","pass"),res("ORD-USR-001","pass")]
+    F=[fnd("F-UX-004",2,2)]; P=[{"pass":1,"cases_run":4,"new_confirmed":1},{"pass":2,"cases_run":60,"new_confirmed":0}]
+elif mode=="owner":      # only an owner item is left and it has been asked
+    R=[res("ACC-USR-001","pass"),res("ACC-USR-002","pass"),res("CHT-USR-001","blocked",blocked_reason="needs_creds"),res("ORD-USR-001","pass")]
+    P=[{"pass":1,"cases_run":4,"new_confirmed":0},{"pass":2,"cases_run":60,"new_confirmed":0}]
+    A=[{"need":"second account","reason":"needs_creds","case_ids":["CHT-USR-001"]}]
+elif mode=="unasked":    # same but the ask was never written
+    R=[res("ACC-USR-001","pass"),res("ACC-USR-002","pass"),res("CHT-USR-001","blocked",blocked_reason="needs_creds"),res("ORD-USR-001","pass")]
+    P=[{"pass":1,"cases_run":4,"new_confirmed":0},{"pass":2,"cases_run":60,"new_confirmed":0}]
+elif mode=="busy":       # pass 2 found many bugs, so a third pass is required
+    R=[res("ACC-USR-001","pass"),res("ACC-USR-002","pass"),res("CHT-USR-001","pass"),res("ORD-USR-001","pass")]
+    P=[{"pass":1,"cases_run":4,"new_confirmed":0},{"pass":2,"cases_run":50,"new_confirmed":3}]
+json.dump(R,open(qa+"/packets/results-P01.json","w")); json.dump(F,open(qa+"/packets/findings-P01.json","w"))
+open(qa+"/passes.jsonl","w").write("".join(json.dumps(x)+"\n" for x in P)); open(qa+"/asks.jsonl","w").write("".join(json.dumps(x)+"\n" for x in A))
+PYEOF
+}
+mk netly; o=$($G --qa $SG/qa); rc=$?; chk "first-pass-only run must keep working (the Netly bug)" $rc 1; has "names the unrun case" "R1.*ORD-USR-001" "$o"
+has "names failure without finding" "R2.*ACC-USR-002" "$o"; has "names unrequested owner item" "R3.*CHT-USR-001" "$o"
+has "names single-sighting finding" "R4.*F-UX-004" "$o"; has "demands a second pass" "R5" "$o"; has "tells agent not to write a final message" "Do not write a final message" "$o"
+mk clean; o=$($G --qa $SG/qa); rc=$?; chk "finished run is DONE" $rc 0; has "state DONE" "^DONE" "$o"
+mk owner; o=$($G --qa $SG/qa); rc=$?; chk "only owner items left is OWNER_ONLY" $rc 10; has "one batched message" "ONE message" "$o"
+mk unasked; o=$($G --qa $SG/qa); rc=$?; chk "owner item never asked keeps working" $rc 1
+mk busy; o=$($G --qa $SG/qa); rc=$?; chk "busy pass 2 demands pass 3" $rc 1; has "says run pass 3" "run pass 3" "$o"
+printf 'Report is ready. If you want, I can retest the fixes next.\n' >$T/m1.txt
+mk clean; o=$($G --qa $SG/qa --message $T/m1.txt); rc=$?; chk "hand-back phrase in final message is refused" $rc 1; has "tells agent to rewrite" "REWRITE_MESSAGE" "$o"
+printf 'Report is ready. Retest of the fixes is scheduled by the runner.\n' >$T/m2.txt
+o=$($G --qa $SG/qa --message $T/m2.txt); chk "clean final message passes" $? 0
+mk owner; o=$($G --qa $SG/qa --message $T/m1.txt); chk "owner ask may use polite wording" $? 10
+mk netly; cp $FX/cases.csv /dev/null; o=$($PY $PWD/$S/qa_runner.py --qa $SG/qa finish); rc=$?; chk "runner finish refuses while work remains (exit 11)" $rc 11; has "finish prints the work list" "KEEP_WORKING" "$o"
+# stale merged.json must not hide newer packet results
+mk clean; python3 - <<PYEOF
+import json
+qa="$SG/qa"; r=json.load(open(qa+"/packets/results-P01.json"))
+stale=[dict(x,status="pass",ts="2026-12-13T09:00:00Z") for x in r]; stale[1].pop("finding_id",None)
+json.dump({"findings":[],"results":stale},open(qa+"/merged.json","w"))
+r[3]["status"]="not_run"; r[3]["ts"]="2026-12-13T11:00:00Z"; json.dump(r,open(qa+"/packets/results-P01.json","w"))
+PYEOF
+o=$($G --qa $SG/qa); rc=$?; chk "stale merged.json does not hide a newer not_run" $rc 1; has "newer packet result wins" "R1.*ORD-USR-001" "$o"
+$G --qa $T/none >/dev/null 2>&1; chk "missing cases.csv is exit 2" $? 2
 echo "TOTAL checks: $n, failed: $fails"
 rm -rf "$T"
 exit $fails
