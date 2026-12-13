@@ -57,3 +57,9 @@ Builds the fixed-layout Abould PDF and optional xlsx workbook from `merged.json`
 
 ## qa_login.py
 Automatic sign-in with TEST accounts on E0/E1 only. Commands: store, check, login, header. Credentials live only in the environment or `qa/.auth/credentials.env` (0600). Exit 2 refused, 3 no credentials, 4 sign-in failed, 5 target error, 6 Playwright missing (browser style).
+
+## qa_runner.py
+Packet planning, claims, heartbeats, retries, resume, status and one-command finish (validate, merge, report data, PDF, workbook). Exit 7 session budget, 8 none free, 9 all done, 3/4 incomplete results.
+
+## gen_regression.py
+Turns findings and passing results that carry a `regression` block into Python API tests, Playwright specs, Maestro flows and a GitHub Actions workflow.

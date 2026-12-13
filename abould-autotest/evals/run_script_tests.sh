@@ -199,6 +199,35 @@ chk "missing credentials exit 3" "$(cat $T/lg/rc4)" 3; chk "wrong password exit 
 chk "E3 refused exit 2" "$(cat $T/lg/rc6)" 2
 n=$((n+1)); if grep -q "alice-demo-pw" $T/lg/qa/ledger.jsonl 2>/dev/null; then echo "FAIL ledger holds password"; fails=$((fails+1)); else echo "PASS ledger holds no password"; fi
 kill $APP2 2>/dev/null
+
+echo "## qa_runner.py"
+RT=$T/rt; mkdir -p $RT/qa; cp $FX/cases.csv $RT/qa/; RN="$PY $PWD/$S/qa_runner.py --qa $RT/qa"
+o=$($RN init --max-cases 3 --max-packets 4); chk "runner init" $? 0; has "init makes packets" "packets (P0 first)" "$o"
+o=$($RN next --agent t1); chk "next claims a packet" $? 0; has "first packet is P0" '"priority": "P0"' "$o"
+P1=$(echo "$o" | python3 -c "import sys,json;print(json.load(sys.stdin)['packet'])")
+$RN next --agent t2 >/dev/null; $RN done --packet $P1 >/dev/null; chk "done with no results re-queues (exit 3)" $? 3
+$RN fail --packet $P1 --reason crash >/dev/null; o=$($RN status); has "second failure parks packet" "needs lead: $P1" "$o"
+o=$($RN next --agent t3 >/dev/null; $RN next --agent t4 >/dev/null; $RN next --agent t5); rc=$?; chk "session budget stops cleanly (exit 7)" $rc 7
+python3 - <<PY
+import json,time
+s=json.load(open("$RT/qa/state.json"))
+for p in s["packets"].values():
+    if p["status"]=="claimed": p["heartbeat_at"]=int(time.time())-3600
+json.dump(s,open("$RT/qa/state.json","w"))
+PY
+o=$($RN reap); has "stale claims are released" "released" "$o"
+[ -s $RT/qa/PROGRESS.md ] && chk "progress file written" 0 0 || chk "progress file written" 1 0
+
+echo "## gen_regression.py"
+GR=$T/gr; GO="$PY $S/gen_regression.py --merged $FX/regression/merged.json --project $FX/regression/project.yaml --out $GR --base-url http://127.0.0.1:$PORT --include-passes --ci github"
+o=$($GO); chk "generator runs" $? 0; has "generator counts http+web+mobile" "http, web, mobile x1" "$o"
+[ -f $GR/http/test_regression_http.py ] && [ -f $GR/web/regression.spec.ts ] && [ -f $GR/mobile/F_MOB_002.yaml ] && [ -f $GR/.github/workflows/qa-regression.yml ]; chk "all outputs exist" $? 0
+has "playwright spec content" "toContainText\|not.toContainText" "$(cat $GR/web/regression.spec.ts)"; has "maestro flow content" "assertVisible" "$(cat $GR/mobile/F_MOB_002.yaml)"
+hasnt "no finding without block becomes a test" "F_NO_REG" "$(cat $GR/http/test_regression_http.py)"
+python3 sample-app/app.py --port 8767 >$T/app3.log 2>&1 & APP3=$!; sleep 1
+o=$(cd $GR/http && BASE_URL=http://127.0.0.1:8767 QA_CUSTOMER_USER=alice QA_CUSTOMER_PASS=alice-demo-pw python3 -m unittest -v test_regression_http 2>&1); rc=$?
+chk "tests fail while the bugs exist" $rc 1; has "bug test names the finding" "F-AUTH-001" "$o"; has "guard test passes" "health ok ... ok" "$o"; has "login-based bug test fails too" "F-AUTH-003 step 1: expected status" "$o"
+kill $APP3 2>/dev/null
 echo "TOTAL checks: $n, failed: $fails"
 rm -rf "$T"
 exit $fails

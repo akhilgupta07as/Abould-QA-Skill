@@ -2,22 +2,178 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "abould-autotest case result",
   "type": "object",
-  "required": ["case_id","status","actual","evidence","packet","tester","ts","build"],
+  "required": [
+    "case_id",
+    "status",
+    "actual",
+    "evidence",
+    "packet",
+    "tester",
+    "ts",
+    "build"
+  ],
   "additionalProperties": true,
   "properties": {
-    "case_id": {"type":"string","pattern":"^[A-Z0-9]{2,8}-[A-Z0-9]{2,8}-[0-9]{3,4}$","description":"<MODULE>-<ROLE>-<NNN>"},
-    "run_id": {"type":"string","pattern":"^QA-[0-9]{8}-[0-9]{2}$"},
-    "status": {"type":"string","enum":["pass","fail","blocked","not_run","na","waived","deferred","needs_human"]},
-    "actual": {"type":"string"},
-    "evidence": {"type":"array","items":{"type":"object","required":["kind","path"],"properties":{"kind":{"type":"string"},"path":{"type":"string"}}}},
-    "packet": {"type":"string","minLength":1},
-    "tester": {"type":"string","minLength":1},
-    "ts": {"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$"},
-    "build": {"type":"string","minLength":1},
-    "blocked_reason": {"type":["string","null"],"enum":["needs_creds","env_fault","needs_device","needs_go_ahead","time_gated","needs_guard","needs_code","needs_build","needs_backend","needs_url","needs_prd","other",null]},
-    "retry_after": {"type":["string","null"]},
-    "waiver_quote": {"type":["string","null"]},
-    "finding_id": {"type":["string","null"]},
-    "oracle": {"type":"string","enum":["request_seen","server_response","reload_or_second_session","downstream_effect","static","other"]}
+    "case_id": {
+      "type": "string",
+      "pattern": "^[A-Z0-9]{2,8}-[A-Z0-9]{2,8}-[0-9]{3,4}$",
+      "description": "<MODULE>-<ROLE>-<NNN>"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^QA-[0-9]{8}-[0-9]{2}$"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pass",
+        "fail",
+        "blocked",
+        "not_run",
+        "na",
+        "waived",
+        "deferred",
+        "needs_human"
+      ]
+    },
+    "actual": {
+      "type": "string"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "path"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "packet": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tester": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ts": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "build": {
+      "type": "string",
+      "minLength": 1
+    },
+    "blocked_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "needs_creds",
+        "env_fault",
+        "needs_device",
+        "needs_go_ahead",
+        "time_gated",
+        "needs_guard",
+        "needs_code",
+        "needs_build",
+        "needs_backend",
+        "needs_url",
+        "needs_prd",
+        "other",
+        null
+      ]
+    },
+    "retry_after": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "waiver_quote": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "finding_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "oracle": {
+      "type": "string",
+      "enum": [
+        "request_seen",
+        "server_response",
+        "reload_or_second_session",
+        "downstream_effect",
+        "static",
+        "other"
+      ]
+    },
+    "regression": {
+      "type": "object",
+      "required": [
+        "kind",
+        "steps"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "http",
+            "web",
+            "mobile"
+          ]
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "do"
+            ],
+            "properties": {
+              "do": {
+                "type": "string",
+                "enum": [
+                  "request",
+                  "goto",
+                  "fill",
+                  "click",
+                  "expect_text",
+                  "expect_not_text",
+                  "expect_url",
+                  "launch",
+                  "tap",
+                  "input",
+                  "assert_visible",
+                  "assert_not_visible"
+                ]
+              }
+            }
+          }
+        },
+        "as": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    }
   }
 }

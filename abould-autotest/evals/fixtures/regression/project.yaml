@@ -1,0 +1,9 @@
+env_class: E1
+allowed_hosts:
+  - 127.0.0.1:8767
+production_hosts: []
+login:
+  url: /api/login
+  user_field: name
+  pass_field: password
+  token_path: token

@@ -1,0 +1,144 @@
+{
+ "findings": [
+  {
+   "id": "F-AUTH-001",
+   "title": "Admin list open to anyone",
+   "severity": "critical",
+   "status": "confirmed",
+   "classification": "product_defect",
+   "retest_status": "not_retested",
+   "regression": {
+    "kind": "http",
+    "steps": [
+     {
+      "do": "request",
+      "method": "GET",
+      "path": "/api/admin/users",
+      "as": "none",
+      "expect": {
+       "status": [
+        401,
+        403
+       ],
+       "not_contains": [
+        "example.test"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "F-AUTH-003",
+   "title": "Order readable by another user",
+   "severity": "high",
+   "status": "confirmed",
+   "classification": "product_defect",
+   "retest_status": "not_retested",
+   "regression": {
+    "kind": "http",
+    "as": "customer",
+    "steps": [
+     {
+      "do": "request",
+      "method": "GET",
+      "path": "/api/orders/2",
+      "expect": {
+       "status": [
+        403,
+        404
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "F-UI-009",
+   "title": "Error page shows trace",
+   "severity": "medium",
+   "status": "confirmed",
+   "classification": "product_defect",
+   "retest_status": "not_retested",
+   "regression": {
+    "kind": "web",
+    "steps": [
+     {
+      "do": "goto",
+      "url": "/checkout"
+     },
+     {
+      "do": "fill",
+      "selector": "#qty",
+      "value_env": "QA_QTY"
+     },
+     {
+      "do": "click",
+      "selector": "button[type=submit]"
+     },
+     {
+      "do": "expect_not_text",
+      "text": "Traceback"
+     }
+    ]
+   }
+  },
+  {
+   "id": "F-MOB-002",
+   "title": "Login button hidden",
+   "severity": "high",
+   "status": "confirmed",
+   "classification": "product_defect",
+   "retest_status": "not_retested",
+   "regression": {
+    "kind": "mobile",
+    "steps": [
+     {
+      "do": "launch",
+      "app_id": "com.demo.app"
+     },
+     {
+      "do": "tap",
+      "text": "Sign in"
+     },
+     {
+      "do": "assert_visible",
+      "text": "Welcome"
+     }
+    ]
+   }
+  },
+  {
+   "id": "F-NO-REG",
+   "title": "No regression block",
+   "severity": "low",
+   "status": "confirmed",
+   "classification": "product_defect",
+   "retest_status": "not_retested"
+  }
+ ],
+ "results": [
+  {
+   "case_id": "SYS-VIS-001",
+   "status": "pass",
+   "actual": "health ok",
+   "regression": {
+    "kind": "http",
+    "steps": [
+     {
+      "do": "request",
+      "method": "GET",
+      "path": "/health",
+      "as": "none",
+      "expect": {
+       "status": 200,
+       "contains": [
+        "ok"
+       ]
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
