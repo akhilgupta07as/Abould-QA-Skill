@@ -327,6 +327,10 @@ mk garbage; o=$(gate); rc=$?; chk "garbage types.json never gives DONE (crash ex
 mk garbage; echo '{}' | QA_DIR=$SG/qa QA_CATALOG=$SG/qa/catalog.json $PY $PWD/$S/stop_hook.py >/dev/null 2>&1; chk "hook blocks when the gate output is garbage" $? 2
 mk clean; touch $SG/qa/.qa_active; rm $SG/qa/cases.csv; echo '{}' | QA_DIR=$SG/qa $PY $PWD/$S/stop_hook.py >/dev/null 2>&1; chk "hook blocks when cases.csv was deleted" $? 2
 mk clean; rm -f $SG/qa/cases.csv; python3 -I $PWD/$S/qa_report_pdf.py --merged x --data y --cases $SG/qa/cases.csv >/dev/null 2>&1; mk bogus; $PY $PWD/$S/qa_report_pdf.py --merged x --data y --cases $SG/qa/cases.csv >/dev/null 2>&1; chk "report script refuses while the gate says work remains (exit 11)" $? 11
+mk clean; echo "run active" > $SG/qa/.qa_active; (cd $SG/qa && echo '{}' | QA_CATALOG=$SG/qa/catalog.json $PY $OLDPWD/$S/stop_hook.py >/dev/null 2>&1); chk "hook works when cwd is qa/ (marker is a sentence)" $? 2
+mk clean; printf 'run_mode: quick_p0\n' >> $SG/qa/project.yaml; o=$(gate); chk "run_mode set after planning is ignored" $? 1; has "R12 run_mode" "run_mode" "$o"
+mk bogus; touch $SG/qa/BUDGET_REACHED; echo '{}' | QA_DIR=$SG/qa QA_CATALOG=$SG/qa/catalog.json $PY $PWD/$S/stop_hook.py >/dev/null 2>&1; chk "budget stop blocks once for the NOT-finished message" $? 2; echo '{}' | QA_DIR=$SG/qa QA_CATALOG=$SG/qa/catalog.json $PY $PWD/$S/stop_hook.py >/dev/null 2>&1; chk "budget stop then allows the stop" $? 0
+mk owner_ok; o=$($G --qa $SG/qa --catalog $SG/qa/catalog.json); chk "OWNER_ONLY still needs the report built (R15)" $? 1
 mk futurets; o=$(gate); rc=$?; chk "future timestamp does not win" $rc 1
 printf 'Report is ready. If you want, I can retest the fixes next.\n' >$T/m1.txt
 mk clean; o=$(gate --message $T/m1.txt); rc=$?; chk "hand-back phrase refused" $rc 1; has "rewrite" "REWRITE_MESSAGE" "$o"

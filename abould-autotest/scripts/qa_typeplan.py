@@ -38,6 +38,8 @@ def save(path, d):
 
 def compute_plan(cat, proj):
     """Pure function: the plan `init` would write for this catalog and project.yaml (no hand edits)."""
+    if not isinstance(proj.get("project"), dict):
+        proj = dict(proj, project={})
     inputs = proj.get("inputs") or {}
     env = proj.get("env_class") or "E3"
     pf = ((proj.get("project") or {}).get("platforms")) or []
@@ -99,7 +101,7 @@ def init(a):
         raw = ""
     with open(os.path.join(a.qa, "plan_log.jsonl"), "a", encoding="utf-8") as f:
         f.write(json.dumps({"ts": datetime.datetime.now(datetime.timezone.utc).isoformat(), "project_sha": hashlib.sha1(raw.encode()).hexdigest(),
-                            "inputs": (proj.get("inputs") if isinstance(proj, dict) else {}) or {}, "forced": bool(a.force)}) + "\n")
+                            "inputs": (proj.get("inputs") if isinstance(proj, dict) else {}) or {}, "forced": bool(a.force), "run_mode": str(proj.get("run_mode", "")) if isinstance(proj, dict) else ""}) + "\n")
     open(".qa_active", "w").write(a.qa + "\n")
     open(os.path.join(a.qa, ".qa_active"), "w").write("run active: the stop hook blocks ending a turn until qa_stopgate.py says DONE or OWNER_ONLY\n")
     c = {}

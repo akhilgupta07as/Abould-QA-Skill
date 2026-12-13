@@ -151,7 +151,7 @@ def main(argv=None):
             print("%-17s %s" % (name, "ok" if r.returncode == 0 else "FAILED (exit %d)" % r.returncode))
             if r.returncode != 0:
                 print((r.stdout + r.stderr).strip()[-1200:]); return 1
-        open(os.path.join(qa, ".finished"), "w").write(now() + "\n")
+        open(os.path.join(qa, ".finished"), "w").write(str(now()) + "\n")
         return 0
 
     with Lock(qa):
@@ -167,7 +167,7 @@ def main(argv=None):
             if free and st["session_started"] >= st["budget"]["max_packets"]:
                 print("session budget reached (%d packets started). Run status, tell the owner how to resume, stop cleanly." % st["session_started"]); rc = 7; open(os.path.join(qa, "BUDGET_REACHED"), "w").write("budget\n")
             elif free:
-                k = free[0]; p = ps[k]; p.update(status="claimed", agent=a.agent, claimed_at=now(), heartbeat_at=now()); st["session_started"] += 1
+                [os.remove(os.path.join(qa, f)) for f in ("BUDGET_REACHED", ".budget_stop_given") if os.path.exists(os.path.join(qa, f))]; k = free[0]; p = ps[k]; p.update(status="claimed", agent=a.agent, claimed_at=now(), heartbeat_at=now()); st["session_started"] += 1
                 os.makedirs(os.path.join(qa, "claims"), exist_ok=True)
                 json.dump({"packet": k, "agent": a.agent, "claimed_at": p["claimed_at"], "heartbeat_at": p["heartbeat_at"]}, open(os.path.join(qa, "claims", k + ".json"), "w"))
                 print(json.dumps({"packet": k, "priority": p["priority"], "module": p["module"], "cases": p["cases"], "attempt": p["attempts"] + 1,

@@ -169,7 +169,7 @@ def plan_checks(qa, cases, results, work, catalog=None):
     have_nos = {r.get("no") for r in types.get("types", [])}
     missing = [t["no"] for t in tcat["types"] if t["no"] not in have_nos]
     if missing:
-        work.append({"rule": "R7", "do": "types.json lacks %d of the catalog types (e.g. %s): re-run qa_typeplan.py init --force" % (len(missing), missing[:6])})
+        work.append({"rule": "R7", "do": "types.json lacks %d of the catalog types (e.g. %s): re-run qa_typeplan.py init (the plan is rebuilt; use --force only if the owner wants resolutions reset)" % (len(missing), missing[:6])})
         return [], set()
     from qa_typeplan import compute_plan
     from qa_http import parse_yaml
@@ -280,6 +280,11 @@ def main(argv=None):
         mode = str((parse_yaml(open(os.path.join(qa, "project.yaml"), encoding="utf-8").read()) or {}).get("run_mode", "")).lower()
     except Exception:
         pass
+    _pl = jlines(os.path.join(qa, "plan_log.jsonl"))
+    if mode and (not _pl or str(_pl[0].get("run_mode", "")).lower() != mode):
+        if mode in ("quick", "quick_p0", "e", "retest", "regression", "b", "c"):
+            work.append({"rule": "R12", "do": "run_mode '%s' in project.yaml was not set when the run was planned: the owner sets it before `qa_typeplan.py init`; a mid-run change is ignored" % mode})
+        mode = ""
     partial = os.path.exists(os.path.join(qa, "BUDGET_REACHED"))
     if mode in ("quick", "quick_p0", "e", "retest", "regression", "b", "c"):
         keep = None
@@ -441,7 +446,7 @@ def main(argv=None):
 
     if skipplan:
         work = [w for w in work if w["rule"] not in ("R7", "R8", "R9", "R11", "R12") and not (w["rule"] == "R10" and "scope.txt" not in w["do"])]
-    if not work and not owner and not a.pre_finish and not partial:
+    if not work and not a.pre_finish:
         newest = max([os.path.getmtime(p) for p in glob.glob(os.path.join(qa, "packets", "*.json")) + glob.glob(os.path.join(qa, "results", "*.json")) + glob.glob(os.path.join(qa, "findings", "*.json")) + [os.path.join(qa, "cases.csv")] if os.path.exists(p)] or [0])
         fin = os.path.join(qa, ".finished")
         if not (os.path.exists(fin) and os.path.getmtime(fin) >= newest and os.path.exists(os.path.join(qa, "report_data.json"))):

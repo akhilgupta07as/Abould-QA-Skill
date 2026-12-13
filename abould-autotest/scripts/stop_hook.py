@@ -35,7 +35,13 @@ def main():
                     p = open(mk).read().strip()
                 except OSError:
                     p = "qa"
-                qa = p if os.path.isabs(p) else os.path.join(d, p)
+                cand = p if os.path.isabs(p) else os.path.join(d, p)
+                if os.path.isdir(cand):
+                    qa = cand
+                elif os.path.exists(os.path.join(d, "cases.csv")):
+                    qa = d
+                else:
+                    qa = os.path.join(d, "qa")
                 break
         if not qa:
             for d in roots:
@@ -50,6 +56,21 @@ def main():
         return 0
     if marker and not os.path.isdir(qa):
         sys.stderr.write("STOP GATE: the run's qa/ folder is missing. Restore it (or re-run qa_typeplan.py init) and keep testing. Do not end the turn.\n")
+        return 2
+    bud = os.path.join(qa, "BUDGET_REACHED"); bflag = os.path.join(qa, ".budget_stop_given")
+    if os.path.exists(bud):
+        if os.path.exists(bflag):
+            for f in (bud, bflag):
+                try:
+                    os.remove(f)
+                except OSError:
+                    pass
+            return 0
+        try:
+            open(bflag, "w").write("1")
+        except OSError:
+            pass
+        sys.stderr.write("STOP GATE: the session budget is reached. Write ONE final message: say plainly the run is NOT finished, what was done, and how to resume (qa_runner.py next --agent NAME). Then you may stop.\n")
         return 2
     cmd = [sys.executable, "-I", os.path.join(HERE, "qa_stopgate.py"), "--qa", qa, "--json"]
     r = subprocess.run(cmd, capture_output=True, text=True)
