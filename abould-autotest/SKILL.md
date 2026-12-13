@@ -1,7 +1,7 @@
 ---
 name: "abould-autotest"
 version: "2.2"
-description: "Autonomous QA for apps, websites and backends: test my app, find bugs, write test cases, QA this site, security test, API test, performance test, mobile or accessibility check, retest fixes, regression after a commit, release check. Give a repo, a live URL or a PRD; any one is enough, and missing inputs (no code, no accounts, no build) are skipped without getting stuck. A lead agent plans by risk, runs verified tests under strict safety rules and delivers an Abould branded PDF with a one-page owner decision sheet. Not for code-only review (use abould-code-review) and not for building features."
+description: "Autonomous QA for apps, websites and backends: test my app, find bugs, write test cases, QA this site, security test, API test, performance test, mobile or accessibility check, retest fixes, regression after a commit, release check. Give a repo, a live URL or a PRD; any one is enough, and missing inputs (no code, no accounts, no build) are skipped without getting stuck. A lead agent plans by risk, runs verified tests under strict safety rules and delivers an Abould branded PDF with a one-page owner decision sheet. Not for building features."
 ---
 
 # Abould AutoTest (v2.2)
@@ -125,7 +125,7 @@ Format, columns, ID scheme and traceability live in `references/09-templates.md`
 ## 3. Static analysis (only when code is available; with a URL only, skip this section and use 1e)
 
 
-Follow the 16-area checklist: `references/04-api-database-code.md` has the area list; `abould-code-review` section 3 has the full table when that skill is installed. If `qa/findings/code-review.json` exists for the same commit, reuse it instead of re-running the same tools. Run real tools where the toolchain exists (state "not run" otherwise, never guess); choose from the stack profile (`references/07-stack-adaptation.md`), e.g. `flutter analyze`, `tsc --noEmit`, ESLint, Semgrep, gitleaks (also over git history), `npm audit` / osv-scanner, jscpd, madge, knip, in the sandbox of rule 17. Plus:
+Follow the 16-area checklist: `references/04-api-database-code.md` has the area list and the checklist for each area. If `qa/findings/code-review.json` exists for the same commit, reuse it instead of re-running the same tools. Run real tools where the toolchain exists (state "not run" otherwise, never guess); choose from the stack profile (`references/07-stack-adaptation.md`), e.g. `flutter analyze`, `tsc --noEmit`, ESLint, Semgrep, gitleaks (also over git history), `npm audit` / osv-scanner, jscpd, madge, knip, in the sandbox of rule 17. Plus:
 - **Mobile package:** size, permissions, debuggable flag, obfuscation, min/target SDK, **secrets in assets**, hard-coded environment switches, token logs.
 - **Web bundle:** secrets in JS, exposed source maps, security headers, CORS, cookie flags.
 - **Rules files** (Firestore/Storage/DB): self-promotion to admin, cross-tenant read, writes to others' docs. Verify, do not assume.

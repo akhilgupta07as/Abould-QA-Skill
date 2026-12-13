@@ -44,7 +44,7 @@ Load only the listed sections (not whole files). Extract one section: `awk '/^##
 | Pre-release / go-live | 114, 115, 116, 117, 150, 157, 174, 84, 85 |
 | Retest after fixes | 121 (+121.A), 109, 176, file 08 A9, A10 |
 | Global markets | 61, 62, 140, 141, 172, 174 |
-| Code-level review | 122-135, 173; use the abould-code-review skill checklist |
+| Code-level review | 122-135, 173; use the 16-area checklist in 04-api-database-code.md |
 
 Commonly forgotten by agencies: upgrade/backward compatibility with old app versions; release-build-only behavior (R8, signing, flavors); process death and permission revocation; idempotency and races on payments/OTP; IDOR and tenant isolation; Firebase rules and App Check; secrets inside shipped APK/IPA/JS; migration and restore drills; time zone, DST and device-clock tampering; rounding and tax; network throttling and offline; text scaling, RTL, accessibility; rate limiting and SMS pumping; webhook replay and signatures; observability after launch; app store compliance incl. account deletion; rollback and feature flags; SEO and accessibility on marketing sites; LLM cost/latency/prompt injection and prompt regression; silent scheduled-job failures; test-data hygiene and flaky tests; dependency, license and supply-chain; environment parity.
 
