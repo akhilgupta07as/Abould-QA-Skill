@@ -558,6 +558,12 @@ def main(argv=None):
     ap.add_argument("--logo"); ap.add_argument("--date"); ap.add_argument("--keep-email-domain", action="append", default=[])
     ap.add_argument("--allow-masked", action="store_true"); ap.add_argument("--strict", action="store_true")
     a = ap.parse_args(argv)
+    if os.environ.get("QA_GATE_OK") != "1" and (a.cases or a.merged):
+        import subprocess as _sp
+        g = _sp.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "qa_stopgate.py"), "--qa", os.path.dirname(os.path.abspath(a.cases or a.merged)), "--pre-finish"], capture_output=True, text=True)
+        if g.returncode not in (0, 10):
+            print("Refused: the stop gate says work remains. Run qa_runner.py finish after qa_stopgate.py prints DONE.\n" + g.stdout[-800:], file=sys.stderr)
+            return 11
     try:
         import reportlab  # noqa
     except ImportError:

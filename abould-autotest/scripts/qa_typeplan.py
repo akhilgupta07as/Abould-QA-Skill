@@ -8,7 +8,7 @@ Usage:
   qa_typeplan.py init   --qa qa [--catalog references/types-catalog.json]   build qa/types.json from qa/project.yaml inputs
   qa_typeplan.py status --qa qa                                             what is left (types without cases or reasons)
   qa_typeplan.py resolve --qa qa --no 27 --status skipped --reason needs_code --note "no code given"
-  qa_typeplan.py resolve --qa qa --no 55 --status na --note "single static page, nothing to compare"
+  qa_typeplan.py resolve --qa qa --no 55 --status na --note "single static page, nothing to compare" --verified-by CASE-ID
 
 Each type ends in one of: planned (needs >=1 case whose type_no lists it), skipped (reason code), na (not
 applicable to this product, with a note), human (needs a person), decide (needs an owner decision, batched).
@@ -36,19 +36,16 @@ def save(path, d):
         json.dump(d, f, indent=1, ensure_ascii=False)
 
 
-def init(a):
-    cat = load(a.catalog)
-    proj = {}
-    try:
-        proj = parse_yaml(open(os.path.join(a.qa, "project.yaml"), encoding="utf-8").read()) or {}
-    except OSError:
-        pass
+def compute_plan(cat, proj):
+    """Pure function: the plan `init` would write for this catalog and project.yaml (no hand edits)."""
     inputs = proj.get("inputs") or {}
     env = proj.get("env_class") or "E3"
     pf = ((proj.get("project") or {}).get("platforms")) or []
     pf = [str(x).lower() for x in (pf if isinstance(pf, list) else [pf])]
     has = lambda k: str(inputs.get(k, "no")).lower() == "yes"
-    ai = bool(proj.get("ai_features"))
+    af = proj.get("ai_features")
+    ai = bool(af.get("used")) if isinstance(af, dict) and "used" in af else bool(af)
+    if not isinstance(proj.get("project"), dict): proj = dict(proj, project={})
     mobile = any(p in ("android", "ios", "mobile", "flutter") for p in pf)
     out = []
     for t in cat["types"]:
@@ -76,13 +73,35 @@ def init(a):
             st, reason = "skipped", "needs_go_ahead"
         out.append({"no": t["no"], "name": t["name"], "group": t["group"], "status": st,
                     "reason": reason, "note": note})
+    return out, env
+
+
+def init(a):
+    cat = load(a.catalog)
+    proj = {}
+    try:
+        proj = parse_yaml(open(os.path.join(a.qa, "project.yaml"), encoding="utf-8").read()) or {}
+    except OSError:
+        pass
+    out, env = compute_plan(cat, proj)
     if os.path.exists(a.out) and not a.force:
         old = {r["no"]: r for r in load(a.out).get("types", [])}
         for r in out:
             o = old.get(r["no"])
             if o and o.get("status") != "planned" and o.get("manual"):
-                r.update({k: o[k] for k in ("status", "reason", "note", "manual") if k in o})
+                r.update({k: o[k] for k in ("status", "reason", "note", "manual", "verified_by") if k in o})
+    os.makedirs(a.qa, exist_ok=True)
     save(a.out, {"version": 1, "env_class": env, "types": out})
+    import hashlib, datetime
+    try:
+        raw = open(os.path.join(a.qa, "project.yaml"), encoding="utf-8").read()
+    except OSError:
+        raw = ""
+    with open(os.path.join(a.qa, "plan_log.jsonl"), "a", encoding="utf-8") as f:
+        f.write(json.dumps({"ts": datetime.datetime.now(datetime.timezone.utc).isoformat(), "project_sha": hashlib.sha1(raw.encode()).hexdigest(),
+                            "inputs": (proj.get("inputs") if isinstance(proj, dict) else {}) or {}, "forced": bool(a.force)}) + "\n")
+    open(".qa_active", "w").write(a.qa + "\n")
+    open(os.path.join(a.qa, ".qa_active"), "w").write("run active: the stop hook blocks ending a turn until qa_stopgate.py says DONE or OWNER_ONLY\n")
     c = {}
     for r in out:
         c[r["status"]] = c.get(r["status"], 0) + 1
@@ -123,7 +142,7 @@ def resolve(a):
                 print("reason must be one of %s" % sorted(REASONS), file=sys.stderr); return 2
             if a.status == "na" and len(a.note.strip()) < 20:
                 print("na needs a note of at least 20 characters saying why", file=sys.stderr); return 2
-            r.update({"status": a.status, "reason": a.reason or "", "note": a.note, "manual": True})
+            r.update({"status": a.status, "reason": a.reason or "", "note": a.note, "manual": True, **({"verified_by": a.verified_by} if a.verified_by else {})})
             save(a.out, d); print("type %d -> %s" % (a.no, a.status)); return 0
     print("no such type", file=sys.stderr); return 2
 
@@ -134,7 +153,7 @@ def main():
     ap.add_argument("--qa", default="qa")
     ap.add_argument("--catalog", default=os.path.join(HERE, "..", "references", "types-catalog.json"))
     ap.add_argument("--no", type=int); ap.add_argument("--status", choices=["planned", "skipped", "na", "human", "decide"])
-    ap.add_argument("--reason", default=""); ap.add_argument("--note", default=""); ap.add_argument("--force", action="store_true")
+    ap.add_argument("--reason", default=""); ap.add_argument("--note", default=""); ap.add_argument("--force", action="store_true"); ap.add_argument("--verified-by", default="")
     a = ap.parse_args(); a.out = os.path.join(a.qa, "types.json")
     return {"init": init, "status": status, "resolve": resolve}[a.cmd](a)
 

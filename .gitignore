@@ -5,3 +5,4 @@ qa/
 .auth/
 *.har
 .env
+.qa_active

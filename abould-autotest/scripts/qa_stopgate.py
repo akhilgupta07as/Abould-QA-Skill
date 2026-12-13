@@ -1,279 +1,481 @@
 #!/usr/bin/env python3
-"""qa_stopgate.py - the "may I stop now?" gate. Standard library only.
+"""qa_stopgate.py v3 - the "may I stop now?" gate. Standard library only.
 
-The agent MUST run this before it writes its final message or ends its turn.
-It exists so nobody has to type "continue" or "next step" between passes.
+The agent MUST run this before it writes a final message or ends a turn. A Stop hook (scripts/stop_hook.py)
+runs it for the agent, so stopping does not depend on the agent remembering. Nothing here trusts what the agent
+wrote about itself: the type plan is recomputed from qa/project.yaml, pass numbers come from the results, and every
+"done" needs evidence on disk.
 
-Usage:
-  qa_stopgate.py --qa qa [--message final_message.txt] [--json]
+Usage:  qa_stopgate.py --qa qa [--message FILE] [--json]
+Exit:   0 DONE | 10 OWNER_ONLY (one batched ask) | 1 KEEP_WORKING or REWRITE_MESSAGE | 2 usage
 
-Exit codes:
-  0   DONE. All work the agent can do alone is finished. Send the final message.
-  10  OWNER_ONLY. Everything left needs the owner (a password to type, a second account,
-      a go-ahead). The agent sends ONE batched message listing every ask, then ends the turn.
-  1   KEEP_WORKING. The printed list is the next work. Do it now; never ask permission first.
-  2   usage or unreadable input.
+Rules (each prints as [Rn]):
+ R1  case has no result, or status is not pass/fail/blocked (not_run, deferred, waived, bogus ...)
+ R2  fail without a finding that exists and is not dropped
+ R3  blocked case that is not a real blocker (see BLOCKERS below)
+ R4  finding inferred or seen once: needs repro.attempts >= 2, or a cannot_reproduce_reason of >= 60 chars that
+     names an owner ask which exists in qa/asks.jsonl
+ R5  no second pass: every P0 case and every fail of severity medium or high needs a result with pass >= 2
+     (results carry "pass": 1,2,3; a retest is a new result with a higher pass and a newer ts)
+ R6  P0 case is not pass or fail with evidence
+ R7  qa/types.json missing, or missing any of the 181 types
+ R8  planned type has fewer than 2 distinct real cases, or no case with evidence (a case counts for at most 3
+     types; generic cases whose steps equal their title do not count)
+ R9  inventory missing, case points at an inventory row that does not exist, or a row has too few cases:
+     route 2, form 2, action 1, state 1
+ R10 fewer cases than 2 per planned type plus 1 per inventory row
+ R11 route without any element row (unless the row note says "static")
+ R12 plan was shrunk by hand: types.json compared with what qa_typeplan.py would produce; manual downgrades above
+     15 percent of the planned set, owner-reason skips with no ask, types 178-181 downgraded, na without a
+     verifying passed case (field verified_by)
+ R13 more than 5 self-reason blocks, or more than 10 percent of cases blocked for the owner
+ R14 pass without evidence on disk or inline log (>= 60 chars), or actual under 40 chars, for P0/P1 always and for
+     90 percent of all passes
+Hand-back phrases in --message are an error unless the state is OWNER_ONLY. A final message that ends in a
+question is an error outside OWNER_ONLY.
 
-Inputs (all optional except cases):
-  qa/cases.csv                 case list (column case_id)
-  qa/packets/*.json | qa/results/*.json | qa/findings/*.json | qa/merged.json
-  qa/asks.jsonl                one line per request already sent to the owner:
-                               {"need": "second account for chat", "reason": "needs_creds", "case_ids": [...]}
-  qa/passes.jsonl              one line per finished pass: {"pass": 1, "cases_run": 40, "new_confirmed": 5}
-
-What keeps the agent working (KEEP_WORKING):
-  R1  a case has no result, or its result is not_run
-  R2  a fail result has no finding_id
-  R3  a case is blocked for a reason the agent can fix alone (needs_url, needs_prd, env_fault, needs_guard,
-      other) and has fewer than 2 attempts, or is blocked for an owner reason that was never asked
-  R4  a finding is only "inferred" (or confirmed with fewer than 2 reproductions) and nobody tried to reproduce it
-      a second time (repro.attempts < 2), unless it carries "cannot_reproduce_reason"
-  R5  fewer than 2 passes recorded, unless the last pass found fewer than 1 new confirmed finding per 50 cases,
-      or 3 passes are done (SKILL.md section 10, rule 3)
-  R6  a P0 case is untested and not owner-blocked
-  R7  qa/types.json is missing (run qa_typeplan.py init), so nobody has planned the 181 testing types
-  R8  an applicable testing type (status planned in qa/types.json) has no case naming it in type_no
-  R9  qa/inventory.csv is missing, or a row in it has no case (inv_ref), so a screen or route is untested
-  R11 the inventory is only routes: it must also list the forms, buttons and states on the screens (at least as many
-      element rows as route rows), and every form row needs 2 cases (a positive and a negative)
-  R12 more than 5 types are skipped by hand with reason "other": try them first (timers, frame callbacks, DevTools
-      emulation, a second context) or ask the owner once
-  R13 the pass log is not backed by results: passes.jsonl may not claim more cases than results exist, and a pass only
-      counts if its cases_run matches results written after the previous pass
-  R10 too few cases for the plan: fewer than 1 case per planned type plus 1 per inventory row
-
-Hand-back phrases ("if you want", "want me to", "should I", ...) in --message are an error (exit 1)
-unless the state is OWNER_ONLY, where they are allowed inside the one batched ask.
+BLOCKERS the agent may not park on the owner: anything the project already allows (a test server confirmed by the
+owner allows test writes, uploads and form saves), and any work the agent can do with a throwaway account.
+Owner-only is the closed set: typing a password or code, bank or government ID data, a physical device,
+consent of a third party (booking a real provider), and the final account deletion. Block field ask_kind must
+name one of: password, bank_or_id, physical_device, third_party, final_delete.
 """
-import argparse, collections, csv, glob, json, os, re, sys
+import argparse, collections, csv, glob, json, os, re, sys, datetime
 
-HANDBACK = [
-    r"\bif you want\b", r"\bif you'd like\b", r"\bwant me to\b", r"\bshould i\b", r"\bshall i\b",
-    r"\bwould you like\b", r"\blet me know if\b", r"\bsay the word\b", r"\bnext step is for you\b",
-    r"\bonce you (confirm|say)\b", r"\bwaiting for your\b", r"\bdo you want\b",
-]
-# reasons the agent can resolve alone (retry with another route) versus reasons that need the owner
-SELF = {"needs_url", "needs_prd", "env_fault", "needs_guard", "other", "time_gated", None, ""}
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+HANDBACK = [r"\bif you want\b", r"\bif you'd like\b", r"\bwant me to\b", r"\bshould i\b", r"\bshall i\b", r"\bwould you like\b",
+            r"\blet me know\b", r"\bsay the word\b", r"\bnext step is for you\b", r"\bonce you (confirm|say)\b",
+            r"\bwaiting for your\b", r"\bdo you want\b", r"\bi can also\b", r"\bready when you are\b", r"\bhappy to\b", r"\bnext steps?:", r"\bping me\b", r"\btell me (what|which|if)\b", r"\bfurther (help|assistance|testing)\b", r"\banything else\b"]
+SELF = {"needs_url", "needs_prd", "env_fault", "needs_guard", "other", "time_gated"}
 OWNER = {"needs_creds", "needs_go_ahead", "needs_device", "needs_build", "needs_backend", "needs_code"}
+ASK_KINDS = {"password", "bank_or_id", "physical_device", "third_party", "final_delete"}
+OK_STATUS = {"pass", "fail", "blocked"}
+TYPE_LOCK = {178, 179, 180, 181}
 
 
-def jload(path):
+def jload(p):
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(p, encoding="utf-8") as f:
             return json.load(f)
     except (OSError, ValueError):
         return None
 
 
-def jlines(path):
+def jlines(p):
     out = []
     try:
-        with open(path, encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    try:
-                        out.append(json.loads(line))
-                    except ValueError:
-                        pass
+        for line in open(p, encoding="utf-8"):
+            line = line.strip()
+            if line:
+                try:
+                    out.append(json.loads(line))
+                except ValueError:
+                    pass
     except OSError:
         pass
     return out
 
 
+def isots(v):
+    try:
+        t = datetime.datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+        return t.timestamp()
+    except ValueError:
+        return None
+
+
 def collect(qa):
-    results, findings = [], []
-    files = glob.glob(os.path.join(qa, "packets", "*.json")) + glob.glob(os.path.join(qa, "results", "*.json")) \
-        + glob.glob(os.path.join(qa, "findings", "*.json"))
-    # merged.json may be stale: read it AND the packet files, the newest timestamp per id wins
-    m = jload(os.path.join(qa, "merged.json"))
+    """Results: records with case_id. Findings: records with title+severity (or id and no case_id)."""
+    res, fnd = [], []
+    files = glob.glob(os.path.join(qa, "packets", "*.json")) + glob.glob(os.path.join(qa, "results", "*.json")) + \
+        glob.glob(os.path.join(qa, "findings", "*.json"))
+    m = jload(os.path.join(qa, "merged.json")) if not files else None
+    srcs = []
     if m is not None:
-        recs = m if isinstance(m, list) else (m.get("findings", []) + m.get("results", []))
-        for r in recs:
-            if isinstance(r, dict):
-                (findings if "id" in r else results).append(r)
+        srcs.append(m if isinstance(m, list) else (m.get("findings", []) + m.get("results", [])))
     for p in files:
         d = jload(p)
-        if d is None:
-            continue
-        for r in (d if isinstance(d, list) else [d]):
+        if d is not None:
+            if isinstance(d, dict) and ("results" in d or "findings" in d):
+                srcs.append((d.get("results") or []) + (d.get("findings") or []))
+            else:
+                srcs.append(d if isinstance(d, list) else [d])
+    for lst in srcs:
+        for r in lst:
             if isinstance(r, dict):
-                (findings if "id" in r else results).append(r)
-    # newest result per case wins
-    best = {}
-    for r in results:
-        k = r.get("case_id")
-        if k and (k not in best or str(r.get("ts", "")) >= str(best[k].get("ts", ""))):
-            best[k] = r
-    fbest = {}
-    for f in findings:
-        k = f.get("id")
-        if k and (k not in fbest or str(f.get("ts", "")) >= str(fbest[k].get("ts", ""))):
-            fbest[k] = f
-    return best, fbest
+                if r.get("case_id"):
+                    res.append(r)
+                elif r.get("title") or r.get("severity"):
+                    fnd.append(r if r.get("id") else dict(r, id="(no id) " + str(r.get("title", ""))[:40], _noid=True))
+    now = datetime.datetime.now(datetime.timezone.utc).timestamp()
+    hist = collections.defaultdict(list)
+    for r in res:
+        t = isots(r.get("ts"))
+        if t is None or t > now + 600:
+            r = dict(r, ts="1970-01-01T00:00:00Z", _badts=True)
+        hist[r["case_id"]].append(r)
+    best, retest = {}, {}
+    for cid, lst in hist.items():
+        lst.sort(key=lambda r: (int(r.get("pass", 1) or 1), str(r.get("ts"))))
+        best[cid] = max(lst, key=lambda r: (str(r.get("ts")), int(r.get("pass", 1) or 1)))
+        retest[cid] = max(int(r.get("pass", 1) or 1) for r in lst)
+    fb = {}
+    for f in fnd:
+        k = f["id"]
+        if k not in fb or str(f.get("ts", "")) >= str(fb[k].get("ts", "")):
+            fb[k] = f
+    collect.hist = hist
+    return best, retest, fb
 
 
-def plan_work(qa, cases, work):
-    """R7-R10: the case list itself must cover the testing types and the app inventory."""
-    tpath = os.path.join(qa, "types.json")
-    ipath = os.path.join(qa, "inventory.csv")
-    have = {}
-    for c in cases:
-        for tok in re.split(r"[;,\s|]+", c.get("type_no") or ""):
-            if tok.isdigit():
-                have.setdefault(int(tok), []).append(c.get("case_id"))
-    t = jload(tpath)
-    planned = []
-    if t is None:
+def ev_sig(qa, r):
+    """Signatures of the evidence items that really count: files inside qa/ (>= 40 bytes) or inline text of 60+
+    characters with 12+ distinct characters. Anything else (/etc/hostname, 'AAAA...') is no evidence."""
+    out = []
+    root = os.path.realpath(qa)
+    for e in r.get("evidence") or []:
+        if not isinstance(e, dict):
+            continue
+        p = e.get("path")
+        if p:
+            q0 = os.path.basename(os.path.normpath(qa))
+            if p.startswith(q0 + "/"):
+                p = p[len(q0) + 1:]
+            fp = os.path.realpath(os.path.join(qa, p))
+            if fp.startswith(root + os.sep) and os.path.isfile(fp) and os.path.getsize(fp) >= 20:
+                import hashlib
+                out.append("f:" + hashlib.sha1(open(fp, "rb").read()).hexdigest())
+                continue
+        t = str(e.get("text") or e.get("log") or e.get("body") or e.get("output") or "")
+        if len(t) >= 60 and len(set(t)) >= 12:
+            import hashlib
+            out.append("t:" + hashlib.sha1(t.encode()).hexdigest())
+    return out
+
+
+def has_evidence(qa, r):
+    return bool(ev_sig(qa, r))
+
+
+def plan_checks(qa, cases, results, work, catalog=None):
+    cmap = {c["case_id"]: c for c in cases}
+    tcat = jload(catalog or os.path.join(HERE, "..", "references", "types-catalog.json"))
+    types = jload(os.path.join(qa, "types.json"))
+    if types is None or tcat is None:
         work.append({"rule": "R7", "do": "run: python3 -I scripts/qa_typeplan.py init --qa qa, then write cases for every planned type"})
-    else:
-        planned = [r for r in t.get("types", []) if r.get("status") == "planned"]
-        missing = [r for r in planned if r["no"] not in have]
-        for r in missing:
-            work.append({"rule": "R8", "case": "type %d" % r["no"],
-                         "do": "write and run cases for testing type %d %s (or resolve it with qa_typeplan.py resolve --status skipped|na and a reason)" % (r["no"], r.get("name", ""))})
-    inv = []
+        return [], set()
+    have_nos = {r.get("no") for r in types.get("types", [])}
+    missing = [t["no"] for t in tcat["types"] if t["no"] not in have_nos]
+    if missing:
+        work.append({"rule": "R7", "do": "types.json lacks %d of the catalog types (e.g. %s): re-run qa_typeplan.py init --force" % (len(missing), missing[:6])})
+        return [], set()
+    from qa_typeplan import compute_plan
+    from qa_http import parse_yaml
+    pp = os.path.join(qa, "project.yaml")
     try:
-        with open(ipath, newline="", encoding="utf-8") as f:
-            inv = list(csv.DictReader(f))
+        raw = open(pp, encoding="utf-8").read()
+        proj = parse_yaml(raw) or {}
     except OSError:
-        work.append({"rule": "R9", "do": "build qa/inventory.csv: walk every route, screen, tab, form, button and state per role (SKILL.md 2b)"})
-    refs = {c.get("inv_ref") for c in cases}
-    for r in inv:
-        if r.get("inv_id") and r["inv_id"] not in refs:
-            work.append({"rule": "R9", "case": r["inv_id"], "do": "no case covers inventory row %s %s; write and run one" % (r["inv_id"], r.get("screen", ""))})
-    kinds = collections.Counter((r.get("kind") or "").strip().lower() for r in inv)
-    routes_n = kinds.get("route", 0)
-    elems_n = sum(v for k, v in kinds.items() if k not in ("route", ""))
-    if inv and elems_n < routes_n:
-        work.append({"rule": "R11", "do": "inventory has %d route rows but only %d element rows: open each screen and list its forms, buttons, tabs, filters and states (kind form|action|state|nav), then write cases" % (routes_n, elems_n)})
-    per_inv = collections.Counter(c.get("inv_ref") for c in cases)
-    for r in inv:
-        if (r.get("kind") or "").lower() in ("form",) and per_inv.get(r.get("inv_id"), 0) < 2:
-            work.append({"rule": "R11", "case": r["inv_id"], "do": "form %s needs a positive and a negative case" % (r.get("element") or r.get("screen", ""))})
-    if t is not None:
-        hand = [r for r in t.get("types", []) if r.get("manual") and r.get("reason") == "other" and r.get("status") == "skipped"]
-        if len(hand) > 5:
-            work.append({"rule": "R12", "do": "%d types are skipped by hand as other (limit 5). Try them before closing: %s" % (len(hand), ", ".join(str(r["no"]) for r in hand))})
-    need = len(planned) + len(inv)
-    if t is not None and len(cases) < need:
-        work.append({"rule": "R10", "do": "only %d cases for %d planned types and %d inventory rows; write at least %d more" % (len(cases), len(planned), len(inv), need - len(cases))})
+        work.append({"rule": "R12", "do": "qa/project.yaml is missing: restore it (the plan is computed from it)"})
+        return [], set()
+    if not proj:
+        work.append({"rule": "R12", "do": "qa/project.yaml is empty: restore it"})
+        return [], set()
+    plog = jlines(os.path.join(qa, "plan_log.jsonl"))
+    if not plog:
+        work.append({"rule": "R12", "do": "no qa/plan_log.jsonl: run qa_typeplan.py init (it records the inputs the plan was made from)"})
+    else:
+        first = plog[0].get("inputs") or {}
+        now_in = (proj.get("inputs") or {}) if isinstance(proj, dict) else {}
+        for k, v in first.items():
+            if str(v).lower() in ("yes", "true") and str(now_in.get(k, "")).lower() not in ("yes", "true"):
+                work.append({"rule": "R12", "do": "input '%s' was yes at first planning and is now %s: inputs may not be reduced to shrink the plan" % (k, now_in.get(k))})
+        if plog[-1].get("project_sha") != __import__("hashlib").sha1(raw.encode()).hexdigest():
+            work.append({"rule": "R12", "do": "project.yaml changed after the plan was made: run qa_typeplan.py init (no --force: it keeps your resolutions) so the plan is recomputed and logged"})
+    fresh, _ = compute_plan(tcat, proj)
+    fresh_by = {r["no"]: r for r in fresh}
+    cur = {r["no"]: r for r in types["types"]}
+    asks = jlines(os.path.join(qa, "asks.jsonl"))
+    asked_types = set()
+    for k in asks:
+        for n in k.get("type_nos") or []:
+            asked_types.add(n)
+    planned_fresh = [n for n, r in fresh_by.items() if r["status"] == "planned"]
+    down = [n for n in planned_fresh if cur[n]["status"] in ("skipped", "na", "human", "decide")]
+    def _verified(n):
+        v = cur[n].get("verified_by")
+        vt = [int(t) for t in re.split(r"[;,\s|]+", (cmap.get(v) or {}).get("type_no") or "") if t.isdigit()]
+        return cur[n]["status"] == "na" and v and results.get(v, {}).get("status") == "pass" and n in vt and len(str(cur[n].get("note", ""))) >= 20
+    used = collections.Counter(cur[n].get("verified_by") for n in down if cur[n]["status"] == "na")
+    def _ok_na(n):
+        v = cur[n].get("verified_by")
+        toks = [int(t) for t in re.split(r"[;,\s|]+", (cmap.get(v) or {}).get("type_no") or "") if t.isdigit()][:3]
+        return _verified(n) and n in toks and used[v] <= 3
+    unver = [n for n in down if not _ok_na(n)]
+    cap = max(3, int(0.10 * len(planned_fresh)))
+    if len(unver) > cap:
+        work.append({"rule": "R12", "do": "%d of %d planned types were closed by hand without proof (limit %d). A type that does not apply is closed as na WITH a note and verified_by (its own passed case showing the feature is absent; one case may prove at most 3 types): %s" % (len(unver), len(planned_fresh), cap, unver[:20])})
+    for n in down:
+        r = cur[n]
+        if n in TYPE_LOCK:
+            work.append({"rule": "R12", "case": "type %d" % n, "do": "types 178-181 are mandatory for a web or mobile app with data and cannot be closed"})
+        elif r["status"] == "na":
+            v = r.get("verified_by")
+            vt = [int(t) for t in re.split(r"[;,\s|]+", (cmap.get(v) or {}).get("type_no") or "") if t.isdigit()]
+            if not v or results.get(v, {}).get("status") != "pass" or n not in vt or len(str(r.get("note", ""))) < 20:
+                work.append({"rule": "R12", "case": "type %d" % n, "do": "na needs a 20+ character note and verified_by: a PASSED case whose type_no includes %d and that proves it" % n})
+        elif r.get("reason") == "other" and len(str(r.get("note", ""))) < 20:
+            work.append({"rule": "R12", "case": "type %d" % n, "do": "skip reason other needs a note of 20+ characters saying what you tried"})
+        elif r.get("reason") in OWNER and n not in asked_types:
+            work.append({"rule": "R12", "case": "type %d" % n, "do": "skipped as %s but never asked: do it yourself or add type_nos to qa/asks.jsonl" % r.get("reason")})
+    real = {}
+    def _nk(c):
+        return re.sub(r"\d+", "#", (c.get("steps") or "").strip().lower()) + "|" + (c.get("test_data") or "").strip().lower()
+    norm = collections.Counter(_nk(c) for c in cases)
+    nact = collections.Counter(re.sub(r"\d+", "#", str(results.get(c["case_id"], {}).get("actual", "")).strip().lower()) for c in cases)
+    for k, v in norm.items():
+        if v > 3 and len(cases) > 10:
+            work.append({"rule": "R8", "do": "%d cases share the same steps text '%s...': write real distinct steps per case" % (v, k[:40])})
+    for k, v in nact.items():
+        if v > 8 and k:
+            work.append({"rule": "R14", "do": "%d results share the same 'actual' text '%s...': record what was really observed" % (v, k[:40])})
+    for c in cases:
+        steps = (c.get("steps") or "").strip().lower()
+        title = (c.get("title") or "").strip().lower()
+        if steps == title or "checks on the" in title or norm[_nk(c)] > 3 and len(cases) > 10:
+            continue
+        toks = [int(t) for t in re.split(r"[;,\s|]+", c.get("type_no") or "") if t.isdigit()][:3]
+        for t in toks:
+            real.setdefault(t, []).append(c["case_id"])
+    planned = [n for n, r in cur.items() if r["status"] == "planned"]
+    for n in planned:
+        cids = real.get(n, [])
+        ev = [c for c in cids if results.get(c, {}).get("status") in ("pass", "fail")]
+        if len(cids) < 2 or not ev:
+            work.append({"rule": "R8", "case": "type %d" % n,
+                         "do": "%s: has %d real case(s), needs 2 with a run result and different steps" % (cur[n].get("name") or "type %d" % n, len(cids))})
+    return planned, set(real)
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="may-I-stop gate")
-    ap.add_argument("--qa", default="qa")
-    ap.add_argument("--message", help="file with the draft final message to lint")
-    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--qa", default="qa"); ap.add_argument("--message"); ap.add_argument("--json", action="store_true"); ap.add_argument("--catalog", default=os.environ.get("QA_CATALOG")); ap.add_argument("--pre-finish", action="store_true")
     a = ap.parse_args(argv)
-
-    cases_path = os.path.join(a.qa, "cases.csv")
+    qa = a.qa
     try:
-        with open(cases_path, newline="", encoding="utf-8") as f:
-            cases = list(csv.DictReader(f))
+        cases = list(csv.DictReader(open(os.path.join(qa, "cases.csv"), newline="", encoding="utf-8")))
     except OSError:
-        print("cannot read %s" % cases_path, file=sys.stderr)
-        return 2
-    prio = {c["case_id"]: (c.get("priority") or "P2") for c in cases}
-    results, findings = collect(a.qa)
-    asks = jlines(os.path.join(a.qa, "asks.jsonl"))
-    asked_cases = set()
-    for k in asks:
-        for c in k.get("case_ids") or []:
-            asked_cases.add(c)
-    passes = jlines(os.path.join(a.qa, "passes.jsonl"))
-    total_res = len(results)
-    claimed = 0
-    for pz in passes:
-        claimed += int(pz.get("cases_run", 0) or 0)
-
+        print("cannot read %s/cases.csv" % qa, file=sys.stderr); return 2
+    results, retest, findings = collect(qa)
+    asks = jlines(os.path.join(qa, "asks.jsonl"))
+    asked_cases = {c for k in asks for c in (k.get("case_ids") or [])}
+    prio = {c["case_id"]: (c.get("priority") or "P2").upper() for c in cases}
+    cmap = {c["case_id"]: c for c in cases}
     work, owner = [], []
-    plan_work(a.qa, cases, work)
+    mode = ""
+    try:
+        from qa_http import parse_yaml
+        mode = str((parse_yaml(open(os.path.join(qa, "project.yaml"), encoding="utf-8").read()) or {}).get("run_mode", "")).lower()
+    except Exception:
+        pass
+    partial = os.path.exists(os.path.join(qa, "BUDGET_REACHED"))
+    if mode in ("quick", "quick_p0", "e", "retest", "regression", "b", "c"):
+        keep = None
+        if mode in ("retest", "regression", "b", "c"):
+            try:
+                keep = {l.strip() for l in open(os.path.join(qa, "scope.txt"), encoding="utf-8") if l.strip()}
+            except OSError:
+                work.append({"rule": "R10", "do": "run_mode %s needs qa/scope.txt with the case IDs in scope (one per line)" % mode})
+                keep = set()
+        cases = [c for c in cases if (c.get("priority") or "").upper() == "P0"] if keep is None else [c for c in cases if c["case_id"] in keep]
+        prio = {c["case_id"]: (c.get("priority") or "P2").upper() for c in cases}
+        cmap = {c["case_id"]: c for c in cases}
 
+    # R1-R3, R6, R13, R14
+    n_other = n_owner = 0
+    weak_pass = []
     for cid in prio:
         r = results.get(cid)
-        if r is None or r.get("status") == "not_run":
-            work.append({"rule": "R1", "case": cid, "do": "run this case and write its result"})
-            continue
+        if r is None:
+            work.append({"rule": "R1", "case": cid, "do": "run this case and write its result"}); continue
         st = r.get("status")
-        if st == "fail" and not r.get("finding_id"):
-            work.append({"rule": "R2", "case": cid, "do": "write a finding for this failure (or mark the case pass with evidence)"})
-        if st == "blocked":
-            reason = r.get("blocked_reason")
-            attempts = int(r.get("attempts", 1) or 1)
-            if reason in OWNER:
-                if cid in asked_cases:
-                    owner.append({"case": cid, "reason": reason, "note": r.get("actual", "")})
+        if st not in OK_STATUS:
+            work.append({"rule": "R1", "case": cid, "do": "status '%s' is not pass, fail or blocked: run the case" % st}); continue
+        if st == "fail":
+            f = findings.get(r.get("finding_id"))
+            if f is None or f.get("status") == "dropped":
+                work.append({"rule": "R2", "case": cid, "do": "fail needs a finding that exists (finding_id %s)" % r.get("finding_id")})
+        elif st == "blocked":
+            reason = r.get("blocked_reason"); att = r.get("attempt_log") or []
+            if reason in SELF or reason in (None, ""):
+                n_other += 1
+                if len(att) < 2:
+                    work.append({"rule": "R3", "case": cid, "do": "self-reason block '%s' needs attempt_log with two different routes; try again" % reason})
+            elif reason in OWNER:
+                kind = r.get("ask_kind")
+                if kind not in ASK_KINDS:
+                    work.append({"rule": "R3", "case": cid, "do": "not an owner-only blocker: do it yourself (project allows test writes and uploads); owner-only is only password, bank_or_id, physical_device, third_party, final_delete (set ask_kind)"})
+                elif int(r.get("attempts", 0) or 0) < 1 or len(str(r.get("tried", ""))) < 30:
+                    work.append({"rule": "R3", "case": cid, "do": "owner block needs attempts>=1 and 'tried': what you did up to the blocking step"})
+                elif cid not in asked_cases:
+                    work.append({"rule": "R3", "case": cid, "do": "owner item never requested: add it to qa/asks.jsonl and to the ONE batched message"})
                 else:
-                    work.append({"rule": "R3", "case": cid, "do": "owner item never requested: add it to qa/asks.jsonl and to the ONE batched message, then continue other work"})
-            elif attempts < 2:
-                work.append({"rule": "R3", "case": cid, "do": "blocked for '%s' which the agent can try another way; retry once by a different route" % reason})
+                    owner.append({"case": cid, "reason": reason, "kind": kind, "note": r.get("actual", "")}); n_owner += 1
+        elif st == "pass":
+            prio_hi = prio[cid] in ("P0", "P1")
+            bad = (not has_evidence(qa, r)) or len(str(r.get("actual", ""))) < 40
+            if bad:
+                (work if prio_hi else weak_pass).append({"rule": "R14", "case": cid, "do": "pass needs evidence: [{\"path\": file inside qa/ (20+ bytes)}] or [{\"text\": 60+ chars}], plus actual of 40+ chars (evidence ok: %s, actual length %d)" % (has_evidence(qa, r), len(str(r.get("actual", ""))))} if prio_hi else cid)
+        if prio[cid] == "P0" and not (st in ("pass", "fail") and has_evidence(qa, r)) and st != "blocked":
+            work.append({"rule": "R6", "case": cid, "do": "P0 case needs a run result with evidence"})
+    if n_other > 5:
+        work.append({"rule": "R13", "do": "%d self-reason blocks (limit 5): unblock them" % n_other})
+    if cases and n_owner > 0.10 * len(cases):
+        work.append({"rule": "R13", "do": "owner-blocked cases are %d of %d (limit 10 percent): split each case, run the part you can" % (n_owner, len(cases))})
+    npass = sum(1 for r in results.values() if r.get("status") == "pass")
+    for c in weak_pass:
+        work.append({"rule": "R14", "case": c, "do": "pass needs real evidence (file inside qa/ of 40+ bytes, or 60+ characters of log) and an actual of 40+ characters"})
 
+    sigc = collections.Counter(x for r in results.values() if r.get("status") == "pass" for x in set(ev_sig(qa, r)))
+    for sig, k in sigc.items():
+        if k > 8:
+            work.append({"rule": "R14", "do": "one evidence item is cited by %d passes: each pass needs its own evidence" % k})
+    fcount = collections.Counter(r.get("finding_id") for r in results.values() if r.get("status") == "fail")
+    for fid, k in fcount.items():
+        if k > 8:
+            work.append({"rule": "R2", "finding": fid, "do": "%d failed cases point at one finding: split into separate findings or explain per case" % k})
+
+    if len(cases) >= 30 and not any(v == "P0" for v in prio.values()):
+        work.append({"rule": "R6", "do": "no P0 case exists: mark the money, auth, data-safety and main-journey cases P0"})
+    envf = sum(1 for r in results.values() if r.get("status") == "fail" and (findings.get(r.get("finding_id")) or {}).get("classification") == "environment_fault")
+    if envf > 5:
+        work.append({"rule": "R2", "do": "%d failed cases are explained as environment_fault: retry them; more than 5 is not accepted" % envf})
+
+    # R4
     for fid, f in findings.items():
-        if f.get("status") == "dropped" or f.get("classification") in ("environment_fault",):
+        if f.get("_noid"):
+            work.append({"rule": "R4", "finding": fid, "do": "finding has no id: add one (F-<AREA>-<NNN>)"}); continue
+        if f.get("status") == "dropped" or f.get("classification") == "environment_fault":
             continue
         rp = f.get("repro") or {}
         weak = f.get("status") == "inferred" or int(rp.get("passes", 0) or 0) < 2
-        if weak and int(rp.get("attempts", 0) or 0) < 2 and not f.get("cannot_reproduce_reason"):
-            work.append({"rule": "R4", "finding": fid, "do": "reproduce a second time in a fresh context, then set repro.attempts/passes (or add cannot_reproduce_reason)"})
+        if weak and int(rp.get("attempts", 0) or 0) < 2:
+            why = str(f.get("cannot_reproduce_reason", ""))
+            if not (len(why) >= 60 and f.get("owner_ask_id") and any(k.get("id") == f.get("owner_ask_id") for k in asks)):
+                work.append({"rule": "R4", "finding": fid, "do": "reproduce a second time in a fresh context (repro.attempts>=2); a cannot_reproduce_reason needs 60+ characters and an owner_ask_id that exists in asks.jsonl"})
+        if f.get("status") == "confirmed" and f.get("classification") == "product_defect":
+            evs = [e for e in (f.get("evidence") or []) if isinstance(e, dict) and (os.path.exists(os.path.join(qa, e.get("path", "x"))) or len(str(e.get("text", ""))) >= 60)]
+            if not evs:
+                work.append({"rule": "R4", "finding": fid, "do": "confirmed finding has no evidence file on disk"})
 
-    if passes and claimed > total_res * 3:
-        work.append({"rule": "R13", "do": "passes.jsonl claims %d cases run but only %d results exist; fix the log or run the cases" % (claimed, total_res)})
-    n = len(passes)
-    last = passes[-1] if passes else None
-    if n < 3:
-        if n < 2:
-            quiet = False
-            if last and int(last.get("cases_run", 0) or 0) > 0:
-                quiet = (int(last.get("new_confirmed", 0)) * 50.0 / int(last["cases_run"])) < 1.0 and n >= 1
-            # a pass that found almost nothing may end the loop, but never before 2 passes are on record
-            work.append({"rule": "R5", "do": "run pass %d: re-open the coverage matrix, take untouched rows and the areas with most bugs%s"
-                         % (n + 1, " (last pass was quiet, one more confirms it)" if quiet else "")})
-        else:
-            quiet = int(last.get("cases_run", 0) or 0) > 0 and (int(last.get("new_confirmed", 0)) * 50.0 / int(last["cases_run"])) < 1.0
-            if not quiet:
-                work.append({"rule": "R5", "do": "pass %d found %s new confirmed findings; run pass %d" % (n, last.get("new_confirmed"), n + 1)})
-
+    # R5 retest pass
     for cid, p in prio.items():
+        r = results.get(cid)
+        if not r:
+            continue
+        need = False
         if p == "P0":
-            r = results.get(cid)
-            if r is None or r.get("status") in ("not_run",):
-                if not any(w.get("case") == cid for w in work):
-                    work.append({"rule": "R6", "case": cid, "do": "P0 case untested"})
+            need = True
+        if r.get("status") == "fail":
+            f = findings.get(r.get("finding_id")) or {}
+            if f.get("severity") in ("medium", "high", "critical"):
+                need = True
+        if need:
+            h = sorted(collect.hist.get(cid, []), key=lambda x: str(x.get("ts")))
+            first = [x for x in h if int(x.get("pass", 1) or 1) == 1]
+            later = [x for x in h if int(x.get("pass", 1) or 1) >= 2]
+            ok = False
+            if first and later:
+                t1 = isots(first[0].get("ts")) or 0
+                s1 = set(ev_sig(qa, first[0]))
+                for x in later:
+                    if (isots(x.get("ts")) or 0) >= t1 + 30 and x.get("status") in ("pass", "fail") and ((set(ev_sig(qa, x)) - s1) or len(str(x.get("retest_note", ""))) >= 40):
+                        ok = True
+            if not ok:
+                work.append({"rule": "R5", "case": cid, "do": "pass 2: re-run in a fresh context and write a NEW result with \"pass\": 2, a later ts (30s+) and new evidence (or a retest_note of 40+ characters when the evidence is identical)"})
+        fh = [x.get("status") for x in sorted(collect.hist.get(cid, []), key=lambda x: str(x.get("ts")))]
+        if "fail" in fh and r.get("status") == "pass":
+            f0 = findings.get(next((x.get("finding_id") for x in collect.hist[cid] if x.get("status") == "fail"), None)) or {}
+            if f0.get("status") not in ("fixed", "confirmed_fixed", "dropped") and f0.get("lifecycle") not in ("fixed_per_dev", "confirmed_fixed") and f0.get("retest_status") not in ("confirmed_fixed", "fixed_per_dev"):
+                work.append({"rule": "R5", "case": cid, "do": "case failed earlier and now passes: the finding must be marked fixed or dropped with the reason, not erased"})
 
-    if work:
-        state, code = "KEEP_WORKING", 1
-    elif owner:
-        state, code = "OWNER_ONLY", 10
-    else:
-        state, code = "DONE", 0
+    # R7, R8, R12
+    skipplan = mode in ("quick", "quick_p0", "e", "retest", "regression", "b", "c")
+    planned = [] if skipplan else plan_checks(qa, cases, results, work, a.catalog)[0]
 
+    # R9-R11
+    inv = []
+    try:
+        inv = list(csv.DictReader(open(os.path.join(qa, "inventory.csv"), newline="", encoding="utf-8")))
+    except OSError:
+        work.append({"rule": "R9", "do": "build qa/inventory.csv: every route, screen, tab, form, button and state per role (SKILL.md 2b)"})
+    if not inv and os.path.exists(os.path.join(qa, "inventory.csv")):
+        work.append({"rule": "R9", "do": "inventory.csv has no rows: walk every route, screen, form and button"})
+    invids = {r.get("inv_id") for r in inv}
+    per = collections.Counter(c.get("inv_ref") for c in cases)
+    for c in cases:
+        ref = c.get("inv_ref")
+        if inv and ref and ref not in invids:
+            work.append({"rule": "R9", "case": c["case_id"], "do": "case points at inventory row %s that does not exist" % ref})
+        elif inv and not ref:
+            work.append({"rule": "R9", "case": c["case_id"], "do": "case has no inv_ref"})
+    need_n = {"route": 2, "form": 2, "action": 1, "state": 1, "nav": 1}
+    for r in inv:
+        k = (r.get("kind") or "").lower()
+        if per.get(r.get("inv_id"), 0) < need_n.get(k, 1):
+            work.append({"rule": "R9", "case": r.get("inv_id"), "do": "inventory %s row %s %s needs %d cases, has %d" % (k, r.get("inv_id"), r.get("screen", ""), need_n.get(k, 1), per.get(r.get("inv_id"), 0))})
+    routes = {}
+    for r in inv:
+        k = (r.get("kind") or "").lower()
+        if k == "route":
+            routes.setdefault((r.get("role"), r.get("screen")), "static" if "static" in str(r.get("note", "")).lower() else None)
+    elem_screens = {(r.get("role"), r.get("screen")) for r in inv if (r.get("kind") or "").lower() not in ("route", "")}
+    for key, st in routes.items():
+        if key not in elem_screens and not st:
+            work.append({"rule": "R11", "case": key[1], "do": "route %s has no element rows: open it, list its forms, buttons, tabs, states (or mark note static)" % key[1]})
+    need = 2 * len(planned) + len(inv)
+    if planned and len(cases) < need:
+        work.append({"rule": "R10", "do": "%d cases but %d needed (2 per planned type plus 1 per inventory row): write %d more" % (len(cases), need, need - len(cases))})
+
+    if skipplan:
+        work = [w for w in work if w["rule"] not in ("R7", "R8", "R9", "R11", "R12") and not (w["rule"] == "R10" and "scope.txt" not in w["do"])]
+    if not work and not owner and not a.pre_finish and not partial:
+        newest = max([os.path.getmtime(p) for p in glob.glob(os.path.join(qa, "packets", "*.json")) + glob.glob(os.path.join(qa, "results", "*.json")) + glob.glob(os.path.join(qa, "findings", "*.json")) + [os.path.join(qa, "cases.csv")] if os.path.exists(p)] or [0])
+        fin = os.path.join(qa, ".finished")
+        if not (os.path.exists(fin) and os.path.getmtime(fin) >= newest and os.path.exists(os.path.join(qa, "report_data.json"))):
+            work.append({"rule": "R15", "do": "testing is complete but the report is not built since the last result: run qa_runner.py finish -- --client NAME --product NAME --xlsx ... now"})
+    if not work and not owner and partial:
+        print("PARTIAL: session budget reached. The final message must say the run is NOT finished and how to resume (qa_runner.py next).")
+    state, code = ("KEEP_WORKING", 1) if work else (("OWNER_ONLY", 10) if owner else ("DONE", 0))
     lint = []
     if a.message:
         try:
-            text = open(a.message, encoding="utf-8").read().lower()
+            text = open(a.message, encoding="utf-8").read()
         except OSError:
-            print("cannot read %s" % a.message, file=sys.stderr)
-            return 2
-        for pat in HANDBACK:
-            if re.search(pat, text):
-                lint.append(pat)
+            print("cannot read %s" % a.message, file=sys.stderr); return 2
+        low = text.lower()
+        lint = [p for p in HANDBACK if re.search(p, low)]
+        if "?" in re.sub(r"https?://\S+", "", text):
+            lint.append("contains a question mark")
         if lint and state != "OWNER_ONLY":
-            code = 1
-            state = "KEEP_WORKING" if state == "KEEP_WORKING" else "REWRITE_MESSAGE"
-
-    out = {"state": state, "work": work, "owner_asks": owner, "handback_phrases": lint,
-           "passes_recorded": n}
+            code = 1; state = "KEEP_WORKING" if work else "REWRITE_MESSAGE"
+    out = {"state": state, "work": work, "owner_asks": owner, "handback_phrases": lint}
     if a.json:
         print(json.dumps(out, indent=1))
     else:
         print(state)
-        for w in work[:25]:
-            print("  - [%s] %s %s" % (w["rule"], w.get("case") or w.get("finding") or "", w["do"]))
-        if len(work) > 25:
-            print("  ... and %d more" % (len(work) - 25))
+        by = collections.Counter(w["rule"] for w in work)
+        if by:
+            print("  counts: " + ", ".join("%s %d" % kv for kv in sorted(by.items())))
+        shown = collections.Counter()
+        for w in work:
+            if shown[w["rule"]] < 8:
+                shown[w["rule"]] += 1
+                print("  - [%s] %s %s" % (w["rule"], w.get("case") or w.get("finding") or "", w["do"]))
         for o in owner:
-            print("  * owner: %s (%s)" % (o["case"], o["reason"]))
+            print("  * owner(%s): %s (%s)" % (o["kind"], o["case"], o["reason"]))
         for p in lint:
             print("  ! hand-back phrase in message: %s" % p)
         if state == "KEEP_WORKING":
@@ -286,4 +488,10 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except SystemExit:
+        raise
+    except Exception as e:  # a crash is never "done"
+        sys.stderr.write("stop gate crashed: %r\n" % (e,))
+        sys.exit(3)

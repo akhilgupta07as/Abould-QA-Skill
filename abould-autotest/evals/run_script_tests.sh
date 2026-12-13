@@ -171,13 +171,14 @@ echo
 echo "## qa_report_pdf.py"
 RF=$FX/report
 if python3 -c "import reportlab" 2>/dev/null; then
- $PY $S/qa_report_pdf.py --merged $RF/merged.json --data $RF/report_data.json --cases $RF/cases.csv --evidence-root $RF --out $T/r.pdf --xlsx $T/r.xlsx --client Test --product App >/dev/null 2>$T/err.txt; chk "report builds" $? 0
+QA_GATE_OK=1 $PY $S/qa_report_pdf.py --merged $RF/merged.json --data $RF/report_data.json --cases $RF/cases.csv --evidence-root $RF --out $T/r.pdf --xlsx $T/r.xlsx --client Test --product App >/dev/null 2>$T/err.txt; chk "report builds" $? 0
+printf "" 
  [ -s $T/r.pdf ] && chk "pdf not empty" 0 0 || chk "pdf not empty" 1 0
  t=$(pdftotext $T/r.pdf - 2>/dev/null); has "pdf has verdict" "NOT READY" "$t"; has "pdf has owner sheet" "Owner Decision Sheet" "$t"; has "pdf has simple words" "In simple words" "$t"; has "pdf has limits" "Limits of this report" "$t"
- $PY $S/qa_report_pdf.py --merged $RF/merged.json --data $RF/report_data.json --evidence-root $RF --out $T/c.pdf --client-safe >/dev/null 2>&1; t=$(pdftotext $T/c.pdf - 2>/dev/null); hasnt "client-safe drops owner sheet" "Owner Decision Sheet" "$t"
- $PY $S/qa_report_pdf.py --merged $RF/merged.json --data $RF/report_data.json --evidence-root $RF --out $T/s.pdf --strict >/dev/null 2>&1; chk "strict fails on missing evidence" $? 5
+ QA_GATE_OK=1 $PY $S/qa_report_pdf.py --merged $RF/merged.json --data $RF/report_data.json --evidence-root $RF --out $T/c.pdf --client-safe >/dev/null 2>&1; t=$(pdftotext $T/c.pdf - 2>/dev/null); hasnt "client-safe drops owner sheet" "Owner Decision Sheet" "$t"
+ QA_GATE_OK=1 $PY $S/qa_report_pdf.py --merged $RF/merged.json --data $RF/report_data.json --evidence-root $RF --out $T/s.pdf --strict >/dev/null 2>&1; chk "strict fails on missing evidence" $? 5
  sed 's/Authorization: Bearer/Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abcdefghijklmnop/;s/Anyone can open/Mail bob.real@gmail.com can open/' $RF/merged.json > $T/leak.json
- $PY $S/qa_report_pdf.py --merged $T/leak.json --data $RF/report_data.json --evidence-root $RF --out $T/l.pdf >/dev/null 2>&1; chk "scrub blocks leak" $? 4
+ QA_GATE_OK=1 $PY $S/qa_report_pdf.py --merged $T/leak.json --data $RF/report_data.json --evidence-root $RF --out $T/l.pdf >/dev/null 2>&1; chk "scrub blocks leak" $? 4
  [ ! -e $T/l.pdf ] && chk "no pdf written on scrub block" 0 0 || chk "no pdf written on scrub block" 1 0
  python3 -c "import openpyxl;wb=openpyxl.load_workbook('$T/r.xlsx');print(','.join(wb.sheetnames))" > $T/sh.txt; has "workbook tabs" "Summary,Bugs,Test Cases" "$(cat $T/sh.txt)"
 else echo "SKIP qa_report_pdf (reportlab missing)"; fi
@@ -229,103 +230,115 @@ o=$(cd $GR/http && BASE_URL=http://127.0.0.1:8767 QA_CUSTOMER_USER=alice QA_CUST
 chk "tests fail while the bugs exist" $rc 1; has "bug test names the finding" "F-AUTH-001" "$o"; has "guard test passes" "health ok ... ok" "$o"; has "login-based bug test fails too" "F-AUTH-003 step 1: expected status" "$o"
 kill $APP3 2>/dev/null
 
-echo "## qa_stopgate.py (autopilot: no hand-back)"
-G="$PY $PWD/$S/qa_stopgate.py"; SG=$T/sg; mkdir -p $SG/qa/packets
-mk(){ rm -f $SG/qa/types.json $SG/qa/inventory.csv; python3 - "$SG/qa" "$@" <<'PYEOF'
-import sys,json,csv,os
-qa=sys.argv[1]; mode=sys.argv[2]
-cases=[("ACC-USR-001","P0","1","INV-1"),("ACC-USR-002","P1","2","INV-1"),("CHT-USR-001","P1","1;2","INV-2"),("ORD-USR-001","P0","2","INV-2")]
-plan=sys.argv[3] if len(sys.argv)>3 else "ok"
-if plan=="type_gap": cases[3]=("ORD-USR-001","P0","1","INV-2")
-w=csv.writer(open(qa+"/cases.csv","w",newline="")); w.writerow(["case_id","priority","type_no","inv_ref"]); [w.writerow(c) for c in cases]
-types=[{"no":1,"status":"planned"},{"no":2,"status":"planned"},{"no":3,"status":"planned" if plan=="type_gap" else "na"},{"no":4,"status":"skipped"}]
-if plan!="notypes": json.dump({"types":types},open(qa+"/types.json","w"))
-inv=[("INV-1","USR","a"),("INV-2","USR","b")]+([("INV-3","USR","c")] if plan=="inv_gap" else [])
-if plan!="noinv":
-    iw=csv.writer(open(qa+"/inventory.csv","w",newline="")); iw.writerow(["inv_id","role","screen"]); [iw.writerow(r) for r in inv]
-def res(cid,st,**k):
-    r={"case_id":cid,"status":st,"actual":"x","evidence":[],"packet":"P01","tester":"t","ts":"2026-12-13T10:00:00Z","build":"b"}; r.update(k); return r
-def fnd(fid,att,ps,st="confirmed",**k):
-    f={"id":fid,"status":st,"classification":"product_defect","repro":{"attempts":att,"passes":ps},"ts":"2026-12-13T10:00:00Z"}; f.update(k); return f
-R=[];F=[];P=[];A=[]
-if mode=="netly":        # first pass only, one case never run, a failure without a finding, inferred finding, no second pass
-    R=[res("ACC-USR-001","pass"),res("ACC-USR-002","fail"),res("CHT-USR-001","blocked",blocked_reason="needs_creds")]
-    F=[fnd("F-UX-004",1,1,st="inferred")]
-elif mode=="clean":      # everything done, findings reproduced twice, two passes, last one quiet
-    R=[res("ACC-USR-001","pass"),res("ACC-USR-002","fail",finding_id="F-UX-004"),res("CHT-USR-001","pass"),res("ORD-USR-001","pass")]
-    F=[fnd("F-UX-004",2,2)]; P=[{"pass":1,"cases_run":4,"new_confirmed":1},{"pass":2,"cases_run":4,"new_confirmed":0}]
-elif mode=="owner":      # only an owner item is left and it has been asked
-    R=[res("ACC-USR-001","pass"),res("ACC-USR-002","pass"),res("CHT-USR-001","blocked",blocked_reason="needs_creds"),res("ORD-USR-001","pass")]
-    P=[{"pass":1,"cases_run":4,"new_confirmed":0},{"pass":2,"cases_run":4,"new_confirmed":0}]
-    A=[{"need":"second account","reason":"needs_creds","case_ids":["CHT-USR-001"]}]
-elif mode=="unasked":    # same but the ask was never written
-    R=[res("ACC-USR-001","pass"),res("ACC-USR-002","pass"),res("CHT-USR-001","blocked",blocked_reason="needs_creds"),res("ORD-USR-001","pass")]
-    P=[{"pass":1,"cases_run":4,"new_confirmed":0},{"pass":2,"cases_run":4,"new_confirmed":0}]
-elif mode=="busy":       # pass 2 found many bugs, so a third pass is required
-    R=[res("ACC-USR-001","pass"),res("ACC-USR-002","pass"),res("CHT-USR-001","pass"),res("ORD-USR-001","pass")]
-    P=[{"pass":1,"cases_run":4,"new_confirmed":0},{"pass":2,"cases_run":4,"new_confirmed":3}]
-json.dump(R,open(qa+"/packets/results-P01.json","w")); json.dump(F,open(qa+"/packets/findings-P01.json","w"))
-open(qa+"/passes.jsonl","w").write("".join(json.dumps(x)+"\n" for x in P)); open(qa+"/asks.jsonl","w").write("".join(json.dumps(x)+"\n" for x in A))
+echo "## qa_stopgate.py v3 (autopilot, coverage, evidence)"
+G="$PY $PWD/$S/qa_stopgate.py"; SG=$T/sg; mkdir -p $SG
+cat > $T/fx.py <<'PYEOF'
+import sys,json,csv,os,shutil
+qa,mode=sys.argv[1],sys.argv[2]
+shutil.rmtree(qa,ignore_errors=True)
+for d in ("packets","evidence"): os.makedirs(qa+"/"+d)
+cat={"types":[{"no":n,"name":"T%d"%n,"group":"g","needs":["url"],"mode":"auto","blackbox_substitute":False,"platform":"any","writes":False} for n in (1,2,3)]}
+json.dump(cat,open(qa+"/catalog.json","w"))
+open(qa+"/project.yaml","w").write("inputs:\n  url: yes\nenv_class: E1\nproject:\n  platforms: [web]\n")
+types=[{"no":n,"name":"T%d"%n,"status":"planned","reason":"","note":""} for n in (1,2,3)]
+inv=[("INV-1","USR","/a","route","page"),("INV-2","USR","/b","route","page"),("INV-3","USR","/a","form","Name form"),("INV-4","USR","/b","action","Save")]
+need={"route":2,"form":2,"action":1}
+W="alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu".split()
+cases=[];n=0
+for iid,role,scr,kind,el in inv:
+    for j in range(need[kind]):
+        n+=1;cases.append(dict(case_id="MOD%d-USR-%03d"%(n,n),module="MOD",sub_module="",role="USR",title="case %d on %s %s"%(n,scr,el),preconditions="",steps="open %s then act on %s using variant %s and observe the outcome %d"%(scr,el,W[n%12],n*n),test_data="",expected="the page does the expected thing %d"%n,priority="P0" if n==1 else "P1",type_no=str((n%3)+1),req_ref="R-1",inv_ref=iid,status="not_run"))
+for extra in range(3):
+    n+=1;cases.append(dict(case_id="MOD%d-USR-%03d"%(n,n),module="MOD",sub_module="",role="USR",title="extra %d"%n,preconditions="",steps="extra exploration %s of screen %s variant %d"%(W[(n*7)%12],W[n%12],n),test_data="",expected="exp %d"%n,priority="P2",type_no=str((n%3)+1),req_ref="R-1",inv_ref="INV-1",status="not_run"))
+import hashlib
+def ev(i):
+    open(qa+"/evidence/e%d.txt"%i,"w").write("probe %d and observation text, unique, long enough to count as evidence for the gate %d"%(i,i*7))
+    return [{"kind":"log","path":"evidence/e%d.txt"%i}]
+F=[];asks=[]
+cnt=[0]
+def r(cid,st="pass",**k):
+    cnt[0]+=1
+    d={"case_id":cid,"status":st,"actual":"Observed result %s %s after doing the step, matching the expectation"%(W[cnt[0]%12],W[(cnt[0]*5)%12]),"evidence":ev(cnt[0]),"pass":1,"ts":"2026-12-13T10:00:00Z","packet":"P1","tester":"t","build":"b"}
+    d.update(k);return d
+res=[r(c["case_id"]) for c in cases]
+res.append(r(cases[0]["case_id"],**{"pass":2,"ts":"2026-12-13T11:00:00Z"}))
+if mode!="notypes": json.dump({"types":types},open(qa+"/types.json","w"))
+if mode=="oneper": cases=cases[:3]; res=res[:3]+[res[-1]]
+if mode=="bogus": res[3]["status"]="deferred"
+if mode=="noevid": res[0]["evidence"]=[]; res[-1]["evidence"]=[]; res[2]["evidence"]=[]
+if mode=="shortactual": res[1]["actual"]="ok"
+if mode=="fakefinding": res[4]["status"]="fail"; res[4]["finding_id"]="F-NOPE"
+if mode=="other2": res[5]["status"]="blocked"; res[5]["blocked_reason"]="other"; res[5]["attempts"]=2
+if mode=="owner_noask": res[5]["status"]="blocked"; res[5]["blocked_reason"]="needs_go_ahead"; res[5]["attempts"]=2
+if mode in ("owner_ok","owner_unasked"):
+    res[5].update(status="blocked",blocked_reason="needs_creds",ask_kind="password",attempts=2,tried="opened sign-up, filled the email, stopped at the password field")
+    if mode=="owner_ok": asks=[{"id":"A1","need":"owner types the password","reason":"needs_creds","case_ids":[res[5]["case_id"]]}]
+if mode=="shrunk":
+    for t in types: t["status"]="skipped"; t["reason"]="needs_creds"
+    json.dump({"types":types},open(qa+"/types.json","w"))
+if mode=="noretest": res=res[:-1]
+if mode=="badinv": cases[4]["inv_ref"]="INV-0001"
+if mode=="noelem": inv=[x for x in inv if x[3]=="route"]; keep={c["case_id"] for c in cases if c["inv_ref"] in ("INV-1","INV-2")}; cases=[c for c in cases if c["case_id"] in keep]; res=[x for x in res if x["case_id"] in keep]
+if mode=="vagueinferred": F=[{"id":"F-X-001","title":"t","severity":"low","status":"inferred","classification":"product_defect","repro":{"attempts":0,"passes":0},"cannot_reproduce_reason":"x","ts":"2026-12-13T10:00:00Z"}]
+if mode=="futurets": res[2]["ts"]="2999-01-01T00:00:00Z"; res[2]["status"]="fail"; res[2]["finding_id"]="F-NOPE"
+if mode=="emptyinv": inv=[]
+w=csv.DictWriter(open(qa+"/cases.csv","w",newline=""),fieldnames=list(cases[0].keys()));w.writeheader();w.writerows(cases)
+w=csv.writer(open(qa+"/inventory.csv","w",newline=""));w.writerow(["inv_id","role","screen","kind","element"]);[w.writerow(x) for x in inv]
+import hashlib
+raw=open(qa+"/project.yaml").read()
+open(qa+"/plan_log.jsonl","w").write(json.dumps({"ts":"2026-12-13T09:00:00Z","project_sha":hashlib.sha1(raw.encode()).hexdigest(),"inputs":{"url":"yes"}})+"\n")
+if mode=="projchange": open(qa+"/project.yaml","a").write("# edited\n")
+if mode=="noproject": os.remove(qa+"/project.yaml")
+if mode=="fakeev": res[2]["evidence"]=[{"path":"/etc/hostname"},{"text":"A"*70}]
+if mode=="wrapped": res=res
+if mode=="oldretest": res[-1]["ts"]="2026-12-13T09:00:00Z"
+if mode=="sameretest": res[-1]["evidence"]=res[0]["evidence"]
+if mode=="garbage": open(qa+"/types.json","w").write("[]")
+json.dump(res if mode!="wrapped" else {"results":res},open(qa+"/packets/results-P1.json","w")); json.dump(F,open(qa+"/packets/findings-P1.json","w"))
+open(qa+"/asks.jsonl","w").write("".join(json.dumps(a)+"\n" for a in asks))
 PYEOF
-}
-mk netly; o=$($G --qa $SG/qa); rc=$?; chk "first-pass-only run must keep working (the Netly bug)" $rc 1; has "names the unrun case" "R1.*ORD-USR-001" "$o"
-has "names failure without finding" "R2.*ACC-USR-002" "$o"; has "names unrequested owner item" "R3.*CHT-USR-001" "$o"
-has "names single-sighting finding" "R4.*F-UX-004" "$o"; has "demands a second pass" "R5" "$o"; has "tells agent not to write a final message" "Do not write a final message" "$o"
-mk clean; o=$($G --qa $SG/qa); rc=$?; chk "finished run is DONE" $rc 0; has "state DONE" "^DONE" "$o"
-mk owner; o=$($G --qa $SG/qa); rc=$?; chk "only owner items left is OWNER_ONLY" $rc 10; has "one batched message" "ONE message" "$o"
-mk unasked; o=$($G --qa $SG/qa); rc=$?; chk "owner item never asked keeps working" $rc 1
-mk busy; o=$($G --qa $SG/qa); rc=$?; chk "busy pass 2 demands pass 3" $rc 1; has "says run pass 3" "run pass 3" "$o"
+mk(){ python3 $T/fx.py $SG/qa "$1"; }
+gate(){ $G --qa $SG/qa --catalog $SG/qa/catalog.json --pre-finish "$@"; }
+fin(){ touch $SG/qa/report_data.json; sleep 1; touch $SG/qa/.finished; }
+mk clean; o=$(gate); rc=$?; chk "clean run is DONE" $rc 0; has "state DONE" "^DONE" "$o"
+mk notypes; o=$(gate); rc=$?; chk "no type plan keeps working" $rc 1; has "R7" "R7" "$o"
+mk oneper; o=$(gate); rc=$?; chk "one case per type is not enough" $rc 1; has "R8 or R10 fires" "R8\|R10" "$o"
+mk bogus; o=$(gate); rc=$?; chk "unknown status keeps working" $rc 1; has "R1 names the status" "R1.*deferred" "$o"
+mk noevid; o=$(gate); rc=$?; chk "pass without evidence keeps working" $rc 1; has "R14 or R6" "R14\|R6" "$o"
+mk shortactual; o=$(gate); rc=$?; chk "short actual on a P1 pass keeps working" $rc 1; has "R14" "R14" "$o"
+mk fakefinding; o=$(gate); rc=$?; chk "fail with a made-up finding keeps working" $rc 1; has "R2" "R2" "$o"
+mk other2; o=$(gate); rc=$?; chk "self block with attempts=2 but no log keeps working" $rc 1; has "R3 wants attempt_log" "R3.*attempt_log" "$o"
+mk owner_noask; o=$(gate); rc=$?; chk "needs_go_ahead without ask_kind keeps working" $rc 1; has "R3 says do it yourself" "do it yourself" "$o"
+mk owner_unasked; o=$(gate); rc=$?; chk "owner block never asked keeps working" $rc 1; has "R3 never requested" "never requested" "$o"
+mk owner_ok; o=$(gate); rc=$?; chk "a real password blocker with an ask is OWNER_ONLY" $rc 10; has "one batched message" "ONE message" "$o"
+mk shrunk; o=$(gate); rc=$?; chk "all types skipped by hand keeps working" $rc 1; has "R12" "R12" "$o"
+mk noretest; o=$(gate); rc=$?; chk "no pass-2 retest of P0 keeps working" $rc 1; has "R5" "R5" "$o"
+mk badinv; o=$(gate); rc=$?; chk "case pointing at a missing inventory row keeps working" $rc 1; has "R9" "R9.*does not exist" "$o"
+mk noelem; o=$(gate); rc=$?; chk "routes without elements keep working" $rc 1; has "R11" "R11" "$o"
+mk vagueinferred; o=$(gate); rc=$?; chk "inferred finding with reason x keeps working" $rc 1; has "R4" "R4" "$o"
+mk projchange; o=$(gate); rc=$?; chk "project.yaml edited after planning keeps working" $rc 1; has "R12 project" "project.yaml" "$o"
+mk noproject; o=$(gate); rc=$?; chk "missing project.yaml keeps working" $rc 1
+mk fakeev; o=$(gate); rc=$?; chk "evidence outside qa or one repeated character keeps working" $rc 1; has "R14" "R14" "$o"
+mk wrapped; o=$(gate); rc=$?; chk "results wrapped in an object are still read" $rc 0
+mk emptyinv; o=$(gate); rc=$?; chk "empty inventory keeps working" $rc 1
+mk oldretest; o=$(gate); rc=$?; chk "retest with an old timestamp keeps working" $rc 1; has "R5" "R5" "$o"
+mk sameretest; o=$(gate); rc=$?; chk "retest reusing the first evidence keeps working" $rc 1
+mk garbage; o=$(gate); rc=$?; chk "garbage types.json never gives DONE (crash exit 3)" $rc 3
+mk garbage; echo '{}' | QA_DIR=$SG/qa QA_CATALOG=$SG/qa/catalog.json $PY $PWD/$S/stop_hook.py >/dev/null 2>&1; chk "hook blocks when the gate output is garbage" $? 2
+mk clean; touch $SG/qa/.qa_active; rm $SG/qa/cases.csv; echo '{}' | QA_DIR=$SG/qa $PY $PWD/$S/stop_hook.py >/dev/null 2>&1; chk "hook blocks when cases.csv was deleted" $? 2
+mk clean; rm -f $SG/qa/cases.csv; python3 -I $PWD/$S/qa_report_pdf.py --merged x --data y --cases $SG/qa/cases.csv >/dev/null 2>&1; mk bogus; $PY $PWD/$S/qa_report_pdf.py --merged x --data y --cases $SG/qa/cases.csv >/dev/null 2>&1; chk "report script refuses while the gate says work remains (exit 11)" $? 11
+mk futurets; o=$(gate); rc=$?; chk "future timestamp does not win" $rc 1
 printf 'Report is ready. If you want, I can retest the fixes next.\n' >$T/m1.txt
-mk clean; o=$($G --qa $SG/qa --message $T/m1.txt); rc=$?; chk "hand-back phrase in final message is refused" $rc 1; has "tells agent to rewrite" "REWRITE_MESSAGE" "$o"
-printf 'Report is ready. Retest of the fixes is scheduled by the runner.\n' >$T/m2.txt
-o=$($G --qa $SG/qa --message $T/m2.txt); chk "clean final message passes" $? 0
-mk owner; o=$($G --qa $SG/qa --message $T/m1.txt); chk "owner ask may use polite wording" $? 10
-mk netly; cp $FX/cases.csv /dev/null; o=$($PY $PWD/$S/qa_runner.py --qa $SG/qa finish); rc=$?; chk "runner finish refuses while work remains (exit 11)" $rc 11; has "finish prints the work list" "KEEP_WORKING" "$o"
-# stale merged.json must not hide newer packet results
-mk clean; python3 - <<PYEOF
-import json
-qa="$SG/qa"; r=json.load(open(qa+"/packets/results-P01.json"))
-stale=[dict(x,status="pass",ts="2026-12-13T09:00:00Z") for x in r]; stale[1].pop("finding_id",None)
-json.dump({"findings":[],"results":stale},open(qa+"/merged.json","w"))
-r[3]["status"]="not_run"; r[3]["ts"]="2026-12-13T11:00:00Z"; json.dump(r,open(qa+"/packets/results-P01.json","w"))
-PYEOF
-o=$($G --qa $SG/qa); rc=$?; chk "stale merged.json does not hide a newer not_run" $rc 1; has "newer packet result wins" "R1.*ORD-USR-001" "$o"
+mk clean; o=$(gate --message $T/m1.txt); rc=$?; chk "hand-back phrase refused" $rc 1; has "rewrite" "REWRITE_MESSAGE" "$o"
+printf 'Report is ready. Anything else?\n' >$T/m3.txt; o=$(gate --message $T/m3.txt); chk "final message ending in a question refused" $? 1
+printf 'Report is ready. Retest is scheduled by the runner.\n' >$T/m2.txt; o=$(gate --message $T/m2.txt); chk "clean final message passes" $? 0
+mk bogus; o=$($PY $PWD/$S/qa_runner.py --qa $SG/qa finish --force); rc=$?; chk "runner finish has no --force bypass (exit 11)" $rc 11
+mk bogus; o=$($PY $PWD/$S/qa_runner.py --qa $SG/qa finish); rc=$?; chk "runner finish refuses while work remains (exit 11)" $rc 11
 $G --qa $T/none >/dev/null 2>&1; chk "missing cases.csv is exit 2" $? 2
-# coverage-driven gate: the case list itself must cover the testing types and the inventory
-mk clean notypes; o=$($G --qa $SG/qa); rc=$?; chk "no type plan keeps working" $rc 1; has "R7 asks for the type plan" "R7.*qa_typeplan.py init" "$o"
-mk clean type_gap; o=$($G --qa $SG/qa); rc=$?; chk "a planned type with no case keeps working" $rc 1; has "R8 names type 3" "R8.*type 3" "$o"
-mk clean inv_gap; o=$($G --qa $SG/qa); rc=$?; chk "an inventory row with no case keeps working" $rc 1; has "R9 names INV-3" "R9.*INV-3" "$o"
-mk clean noinv; o=$($G --qa $SG/qa); rc=$?; chk "no inventory keeps working" $rc 1; has "R9 asks for the inventory" "R9.*inventory.csv" "$o"
-mk clean; python3 - <<PYEOF
-import csv
-qa="$SG/qa"; rows=list(csv.DictReader(open(qa+"/cases.csv"))); rows=rows[:3]
-w=csv.DictWriter(open(qa+"/cases.csv","w",newline=""),fieldnames=rows[0].keys()); w.writeheader(); w.writerows(rows)
-PYEOF
-o=$($G --qa $SG/qa); rc=$?; chk "too few cases for the plan keeps working" $rc 1; has "R10 says how many" "R10.*more" "$o"
-# depth rules R11 to R13
-mk clean; python3 - <<PYEOF
-import csv,json
-qa="$SG/qa"
-w=csv.writer(open(qa+"/inventory.csv","w",newline="")); w.writerow(["inv_id","role","screen","element","kind"]); w.writerow(["INV-1","USR","a","page","route"]); w.writerow(["INV-2","USR","b","page","route"])
-PYEOF
-o=$($G --qa $SG/qa); chk "routes-only inventory keeps working" $? 1; has "R11 asks for elements" "R11.*element rows" "$o"
-mk clean; python3 - <<PYEOF
-import csv
-qa="$SG/qa"
-w=csv.writer(open(qa+"/inventory.csv","w",newline="")); w.writerow(["inv_id","role","screen","element","kind"]); w.writerow(["INV-1","USR","a","page","route"]); w.writerow(["INV-2","USR","b","Save form","form"])
-rows=list(csv.DictReader(open(qa+"/cases.csv"))); [r.update(inv_ref="INV-1") for r in rows[:3]]; rows[3]["inv_ref"]="INV-2"
-w=csv.DictWriter(open(qa+"/cases.csv","w",newline=""),fieldnames=rows[0].keys()); w.writeheader(); w.writerows(rows)
-PYEOF
-o=$($G --qa $SG/qa); chk "form with one case keeps working" $? 1; has "R11 wants positive and negative" "R11.*positive and a negative" "$o"
-mk clean; python3 - <<PYEOF
-import json
-qa="$SG/qa"; t=json.load(open(qa+"/types.json"))
-t["types"]+= [{"no":50+i,"status":"skipped","reason":"other","manual":True} for i in range(6)]
-json.dump(t,open(qa+"/types.json","w"))
-PYEOF
-o=$($G --qa $SG/qa); chk "six hand-skipped other types keep working" $? 1; has "R12 names the limit" "R12.*limit 5" "$o"
-mk clean; echo '{"pass": 3, "cases_run": 9000, "new_confirmed": 0}' >> $SG/qa/passes.jsonl
-o=$($G --qa $SG/qa); chk "invented pass log keeps working" $? 1; has "R13 says so" "R13" "$o"
+mk bogus; echo '{}' | QA_DIR=$SG/qa QA_CATALOG=$SG/qa/catalog.json $PY $PWD/$S/stop_hook.py >/dev/null 2>&1; chk "stop hook blocks the stop (exit 2) while work remains" $? 2
+mk clean; echo '{}' | QA_DIR=$SG/qa QA_CATALOG=$SG/qa/catalog.json $PY $PWD/$S/stop_hook.py >/dev/null 2>&1; chk "stop hook blocks DONE when the report was not built (R15)" $? 2
+fin; echo '{}' | QA_DIR=$SG/qa QA_CATALOG=$SG/qa/catalog.json $PY $PWD/$S/stop_hook.py >/dev/null 2>&1; chk "stop hook allows the stop when DONE and report built" $? 0
+mk clean; (cd $SG && echo '{"cwd":"'$SG'"}' | QA_CATALOG=$SG/qa/catalog.json $PY $PWD/$S/stop_hook.py >/dev/null 2>&1; true); echo qa >$SG/.qa_active; rm -f $SG/qa/.finished; (cd /tmp && echo '{"cwd":"'$SG'"}' | QA_CATALOG=$SG/qa/catalog.json $PY $OLDPWD/$S/stop_hook.py >/dev/null 2>&1); chk "hook finds qa/ through stdin cwd and marker" $? 2; rm -f $SG/.qa_active
 # type plan tool
 TP="$PY $PWD/$S/qa_typeplan.py"; TQ=$T/tp; mkdir -p $TQ/qa
 printf 'inputs:\n  url: yes\n  code: no\n  mobile_build: no\n  test_accounts: yes\n  backend_access: no\n  ci: no\nenv_class: E1\nproject:\n  platforms: [web]\n' > $TQ/qa/project.yaml
@@ -344,6 +357,7 @@ chk "typeplan skips code types, na mobile types, plans functional" $? 0
 $TP resolve --qa $TQ/qa --no 1 --status na --note x >/dev/null 2>&1; chk "na needs a real note" $? 2
 $TP resolve --qa $TQ/qa --no 1 --status skipped --reason bogus >/dev/null 2>&1; chk "skip needs a valid reason code" $? 2
 $TP status --qa $TQ/qa >/dev/null; chk "typeplan status lists the open types (exit 1)" $? 1
+rm -f ./.qa_active
 echo "TOTAL checks: $n, failed: $fails"
 rm -rf "$T"
 exit $fails

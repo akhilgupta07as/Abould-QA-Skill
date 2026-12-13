@@ -9,7 +9,7 @@ Standard library only. Works the same for any tool (Claude, Antigravity, Codex, 
   fail   --packet P01 --reason T agent crashed or gave up: re-queue once, then mark needs lead and move on
   reap                           release claims with no heartbeat for stale-minutes (also done inside next)
   status                         6-line summary; also writes qa/PROGRESS.md and qa/STATE.md
-  finish [-- extra args for qa_report_pdf.py]   runs qa_stopgate.py first (exit 11 while work remains; --force skips), then validate, merge,
+  finish [-- extra args for qa_report_pdf.py]   runs qa_stopgate.py first (exit 11 unless the gate says DONE or OWNER_ONLY; there is no override), then validate, merge,
                                                 build report data, build PDF + workbook (stops at the first failure)
 
 State: qa/state.json (single source of truth; every change under a lock), claims in qa/claims/<packet>.json, testers write only
@@ -137,23 +137,21 @@ def main(argv=None):
 
     if a.cmd == "finish":
         py = [sys.executable, "-I"]
-        if "--force" in extra or "--force" in a.rest:
-            extra = [x for x in extra if x != "--force"]; a.rest = [x for x in a.rest if x != "--force"]
-        else:
-            gate = subprocess.run(py + [os.path.join(HERE, "qa_stopgate.py"), "--qa", qa], capture_output=True, text=True)
-            if gate.returncode == 1:
-                print("stop gate: KEEP_WORKING. Finish refused (exit 11). Do the work below, then run finish again.")
-                print(gate.stdout.strip()[-1500:]); return 11
+        gate = subprocess.run(py + [os.path.join(HERE, "qa_stopgate.py"), "--qa", qa, "--pre-finish"], capture_output=True, text=True)
+        if gate.returncode not in (0, 10):
+            print("stop gate: %s (exit %d). Finish refused (exit 11). There is no override. Do the work below, then run finish again." % ("KEEP_WORKING" if gate.returncode == 1 else "error", gate.returncode))
+            print((gate.stdout + gate.stderr).strip()[-1500:]); return 11
         steps = [("validate", py + [os.path.join(HERE, "validate_findings.py"), os.path.join(qa, "findings"), os.path.join(qa, "results")] + (["--cases", os.path.join(qa, "cases.csv")] if os.path.exists(os.path.join(qa, "cases.csv")) else [])),
                  ("merge", py + [os.path.join(HERE, "merge_findings.py"), "--in", os.path.join(qa, "findings"), "--in", os.path.join(qa, "results"), "--out", os.path.join(qa, "merged.json")]),
                  ("report data", py + [os.path.join(HERE, "build_report_skeleton.py"), "--merged", os.path.join(qa, "merged.json")] + (["--coverage", os.path.join(qa, "coverage.json")] if os.path.exists(os.path.join(qa, "coverage.json")) else []) + (["--ledger", os.path.join(qa, "ledger.jsonl")] if os.path.exists(os.path.join(qa, "ledger.jsonl")) else []) + ["--out", os.path.join(qa, "report_data.json")]),
                  ("pdf and workbook", [sys.executable, os.path.join(HERE, "qa_report_pdf.py"), "--merged", os.path.join(qa, "merged.json"), "--data", os.path.join(qa, "report_data.json"), "--evidence-root", qa]
                   + (["--project", os.path.join(qa, "project.yaml")] if os.path.exists(os.path.join(qa, "project.yaml")) else []) + (["--cases", os.path.join(qa, "cases.csv")] if os.path.exists(os.path.join(qa, "cases.csv")) else []) + extra + a.rest)]
         for name, cmd in steps:
-            r = subprocess.run(cmd, capture_output=True, text=True)
+            r = subprocess.run(cmd, capture_output=True, text=True, env=dict(os.environ, QA_GATE_OK="1"))
             print("%-17s %s" % (name, "ok" if r.returncode == 0 else "FAILED (exit %d)" % r.returncode))
             if r.returncode != 0:
                 print((r.stdout + r.stderr).strip()[-1200:]); return 1
+        open(os.path.join(qa, ".finished"), "w").write(now() + "\n")
         return 0
 
     with Lock(qa):
@@ -167,7 +165,7 @@ def main(argv=None):
         elif a.cmd == "next":
             free = [k for k, p in ps.items() if p["status"] == "pending"]
             if free and st["session_started"] >= st["budget"]["max_packets"]:
-                print("session budget reached (%d packets started). Run status, tell the owner how to resume, stop cleanly." % st["session_started"]); rc = 7
+                print("session budget reached (%d packets started). Run status, tell the owner how to resume, stop cleanly." % st["session_started"]); rc = 7; open(os.path.join(qa, "BUDGET_REACHED"), "w").write("budget\n")
             elif free:
                 k = free[0]; p = ps[k]; p.update(status="claimed", agent=a.agent, claimed_at=now(), heartbeat_at=now()); st["session_started"] += 1
                 os.makedirs(os.path.join(qa, "claims"), exist_ok=True)
