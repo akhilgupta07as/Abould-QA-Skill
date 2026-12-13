@@ -231,11 +231,18 @@ kill $APP3 2>/dev/null
 
 echo "## qa_stopgate.py (autopilot: no hand-back)"
 G="$PY $PWD/$S/qa_stopgate.py"; SG=$T/sg; mkdir -p $SG/qa/packets
-mk(){ python3 - "$SG/qa" "$@" <<'PYEOF'
+mk(){ rm -f $SG/qa/types.json $SG/qa/inventory.csv; python3 - "$SG/qa" "$@" <<'PYEOF'
 import sys,json,csv,os
 qa=sys.argv[1]; mode=sys.argv[2]
-cases=[("ACC-USR-001","P0"),("ACC-USR-002","P1"),("CHT-USR-001","P1"),("ORD-USR-001","P0")]
-w=csv.writer(open(qa+"/cases.csv","w",newline="")); w.writerow(["case_id","priority"]); [w.writerow(c) for c in cases]
+cases=[("ACC-USR-001","P0","1","INV-1"),("ACC-USR-002","P1","2","INV-1"),("CHT-USR-001","P1","1;2","INV-2"),("ORD-USR-001","P0","2","INV-2")]
+plan=sys.argv[3] if len(sys.argv)>3 else "ok"
+if plan=="type_gap": cases[3]=("ORD-USR-001","P0","1","INV-2")
+w=csv.writer(open(qa+"/cases.csv","w",newline="")); w.writerow(["case_id","priority","type_no","inv_ref"]); [w.writerow(c) for c in cases]
+types=[{"no":1,"status":"planned"},{"no":2,"status":"planned"},{"no":3,"status":"planned" if plan=="type_gap" else "na"},{"no":4,"status":"skipped"}]
+if plan!="notypes": json.dump({"types":types},open(qa+"/types.json","w"))
+inv=[("INV-1","USR","a"),("INV-2","USR","b")]+([("INV-3","USR","c")] if plan=="inv_gap" else [])
+if plan!="noinv":
+    iw=csv.writer(open(qa+"/inventory.csv","w",newline="")); iw.writerow(["inv_id","role","screen"]); [iw.writerow(r) for r in inv]
 def res(cid,st,**k):
     r={"case_id":cid,"status":st,"actual":"x","evidence":[],"packet":"P01","tester":"t","ts":"2026-12-13T10:00:00Z","build":"b"}; r.update(k); return r
 def fnd(fid,att,ps,st="confirmed",**k):
@@ -284,6 +291,35 @@ r[3]["status"]="not_run"; r[3]["ts"]="2026-12-13T11:00:00Z"; json.dump(r,open(qa
 PYEOF
 o=$($G --qa $SG/qa); rc=$?; chk "stale merged.json does not hide a newer not_run" $rc 1; has "newer packet result wins" "R1.*ORD-USR-001" "$o"
 $G --qa $T/none >/dev/null 2>&1; chk "missing cases.csv is exit 2" $? 2
+# coverage-driven gate: the case list itself must cover the testing types and the inventory
+mk clean notypes; o=$($G --qa $SG/qa); rc=$?; chk "no type plan keeps working" $rc 1; has "R7 asks for the type plan" "R7.*qa_typeplan.py init" "$o"
+mk clean type_gap; o=$($G --qa $SG/qa); rc=$?; chk "a planned type with no case keeps working" $rc 1; has "R8 names type 3" "R8.*type 3" "$o"
+mk clean inv_gap; o=$($G --qa $SG/qa); rc=$?; chk "an inventory row with no case keeps working" $rc 1; has "R9 names INV-3" "R9.*INV-3" "$o"
+mk clean noinv; o=$($G --qa $SG/qa); rc=$?; chk "no inventory keeps working" $rc 1; has "R9 asks for the inventory" "R9.*inventory.csv" "$o"
+mk clean; python3 - <<PYEOF
+import csv
+qa="$SG/qa"; rows=list(csv.DictReader(open(qa+"/cases.csv"))); rows=rows[:3]
+w=csv.DictWriter(open(qa+"/cases.csv","w",newline=""),fieldnames=rows[0].keys()); w.writeheader(); w.writerows(rows)
+PYEOF
+o=$($G --qa $SG/qa); rc=$?; chk "too few cases for the plan keeps working" $rc 1; has "R10 says how many" "R10.*more" "$o"
+# type plan tool
+TP="$PY $PWD/$S/qa_typeplan.py"; TQ=$T/tp; mkdir -p $TQ/qa
+printf 'inputs:\n  url: yes\n  code: no\n  mobile_build: no\n  test_accounts: yes\n  backend_access: no\n  ci: no\nenv_class: E1\nproject:\n  platforms: [web]\n' > $TQ/qa/project.yaml
+o=$($TP init --qa $TQ/qa); chk "typeplan init works" $? 0; has "typeplan covers 181 types" "planned" "$o"
+python3 - <<PYEOF
+import json
+d=json.load(open("$TQ/qa/types.json")); s={r["no"]:r for r in d["types"]}
+assert len(d["types"])==181
+assert s[122]["status"]=="skipped" and s[122]["reason"]=="needs_code", s[122]
+assert s[74]["status"]=="na", s[74]
+assert s[1]["status"]=="planned"
+assert s[12]["status"]=="planned", s[12]
+print("ok")
+PYEOF
+chk "typeplan skips code types, na mobile types, plans functional" $? 0
+$TP resolve --qa $TQ/qa --no 1 --status na --note x >/dev/null 2>&1; chk "na needs a real note" $? 2
+$TP resolve --qa $TQ/qa --no 1 --status skipped --reason bogus >/dev/null 2>&1; chk "skip needs a valid reason code" $? 2
+$TP status --qa $TQ/qa >/dev/null; chk "typeplan status lists the open types (exit 1)" $? 1
 echo "TOTAL checks: $n, failed: $fails"
 rm -rf "$T"
 exit $fails

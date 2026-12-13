@@ -31,6 +31,10 @@ What keeps the agent working (KEEP_WORKING):
   R5  fewer than 2 passes recorded, unless the last pass found fewer than 1 new confirmed finding per 50 cases,
       or 3 passes are done (SKILL.md section 10, rule 3)
   R6  a P0 case is untested and not owner-blocked
+  R7  qa/types.json is missing (run qa_typeplan.py init), so nobody has planned the 181 testing types
+  R8  an applicable testing type (status planned in qa/types.json) has no case naming it in type_no
+  R9  qa/inventory.csv is missing, or a row in it has no case (inv_ref), so a screen or route is untested
+  R10 too few cases for the plan: fewer than 1 case per planned type plus 1 per inventory row
 
 Hand-back phrases ("if you want", "want me to", "should I", ...) in --message are an error (exit 1)
 unless the state is OWNER_ONLY, where they are allowed inside the one batched ask.
@@ -103,6 +107,40 @@ def collect(qa):
     return best, fbest
 
 
+def plan_work(qa, cases, work):
+    """R7-R10: the case list itself must cover the testing types and the app inventory."""
+    tpath = os.path.join(qa, "types.json")
+    ipath = os.path.join(qa, "inventory.csv")
+    have = {}
+    for c in cases:
+        for tok in re.split(r"[;,\s|]+", c.get("type_no") or ""):
+            if tok.isdigit():
+                have.setdefault(int(tok), []).append(c.get("case_id"))
+    t = jload(tpath)
+    planned = []
+    if t is None:
+        work.append({"rule": "R7", "do": "run: python3 -I scripts/qa_typeplan.py init --qa qa, then write cases for every planned type"})
+    else:
+        planned = [r for r in t.get("types", []) if r.get("status") == "planned"]
+        missing = [r for r in planned if r["no"] not in have]
+        for r in missing:
+            work.append({"rule": "R8", "case": "type %d" % r["no"],
+                         "do": "write and run cases for testing type %d %s (or resolve it with qa_typeplan.py resolve --status skipped|na and a reason)" % (r["no"], r.get("name", ""))})
+    inv = []
+    try:
+        with open(ipath, newline="", encoding="utf-8") as f:
+            inv = list(csv.DictReader(f))
+    except OSError:
+        work.append({"rule": "R9", "do": "build qa/inventory.csv: walk every route, screen, tab, form, button and state per role (SKILL.md 2b)"})
+    refs = {c.get("inv_ref") for c in cases}
+    for r in inv:
+        if r.get("inv_id") and r["inv_id"] not in refs:
+            work.append({"rule": "R9", "case": r["inv_id"], "do": "no case covers inventory row %s %s; write and run one" % (r["inv_id"], r.get("screen", ""))})
+    need = len(planned) + len(inv)
+    if t is not None and len(cases) < need:
+        work.append({"rule": "R10", "do": "only %d cases for %d planned types and %d inventory rows; write at least %d more" % (len(cases), len(planned), len(inv), need - len(cases))})
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="may-I-stop gate")
     ap.add_argument("--qa", default="qa")
@@ -127,6 +165,7 @@ def main(argv=None):
     passes = jlines(os.path.join(a.qa, "passes.jsonl"))
 
     work, owner = [], []
+    plan_work(a.qa, cases, work)
 
     for cid in prio:
         r = results.get(cid)

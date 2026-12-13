@@ -1,10 +1,10 @@
 ---
 name: "abould-autotest"
-version: "2.3"
+version: "2.4"
 description: "Autonomous QA for apps, websites and backends: test my app, find bugs, write test cases, QA this site, security test, API test, performance test, mobile or accessibility check, retest fixes, regression after a commit, release check. Give a repo, a live URL or a PRD; any one is enough, and missing inputs (no code, no accounts, no build) are skipped without getting stuck. A lead agent plans by risk, runs verified tests under strict safety rules and delivers an Abould branded PDF with a one-page owner decision sheet. Not for building features."
 ---
 
-# Abould AutoTest (v2.3)
+# Abould AutoTest (v2.4)
 
 End-to-end testing with little prompting. The user gives any of: **code** (folder/repo), **URL**, **PRD/requirements**. One input is enough; more gives deeper coverage. Infer, assume, record assumptions, keep going until the exit criteria in section 10 hold.
 
@@ -162,6 +162,7 @@ One **lead agent** owns the run (prompt T4). The user talks only to the lead.
 
 The failure this section prevents: the agent finished a first pass, wrote a summary, ended with "next, if you want..." and the owner had to type a second prompt. That is a defect of the skill, not a feature.
 
+0. **Plan the whole run first, before the first test.** Run `python3 -I scripts/qa_typeplan.py init --qa qa`. It writes `qa/types.json`: all 181 testing types, each `planned`, `skipped` (reason code), `na` (a written reason), `human` or `decide`, chosen from the inputs in `qa/project.yaml`. Build `qa/inventory.csv` by walking every route, screen, tab, form, button and state per role. Write cases so that EVERY planned type has at least one case naming it in the `type_no` column (several allowed, separated by `;`) and EVERY inventory row has a case (`inv_ref`). A type you cannot run is closed with `qa_typeplan.py resolve --no N --status skipped --reason <code>` or `--status na --note "why"`, never left open. `qa_typeplan.py status` lists what is still open. The gate (rules R7 to R10) counts this plan, so a short self-written case list can no longer end the run. Typical size: 150 to 400 cases for a web app, not 40.
 1. **After every packet and before any final message run** `python3 -I scripts/qa_stopgate.py --qa qa`. It reads `qa/cases.csv`, results, findings, `qa/asks.jsonl` and `qa/passes.jsonl`.
    - **KEEP_WORKING (exit 1):** do the listed items now, in order, without sending a message. Never ask permission to do them.
    - **OWNER_ONLY (exit 10):** every remaining item needs the owner (a password to type, a counterpart account, a go-ahead). Send ONE message listing all of them with the exact steps, then end the turn. This is the only allowed stop besides DONE.

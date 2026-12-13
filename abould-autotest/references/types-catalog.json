@@ -1,0 +1,2186 @@
+{
+ "version": 1,
+ "count": 181,
+ "types": [
+  {
+   "no": 1,
+   "name": "Feature/requirement",
+   "group": "Functional",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 2,
+   "name": "Positive/negative path",
+   "group": "Functional",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 3,
+   "name": "Boundary/equivalence",
+   "group": "Functional",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 4,
+   "name": "Edge-case/error-state",
+   "group": "Functional",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 5,
+   "name": "End-to-end/user-journey",
+   "group": "Functional",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 6,
+   "name": "Form validation",
+   "group": "Functional",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 7,
+   "name": "State/navigation",
+   "group": "Functional",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 8,
+   "name": "Data-driven/combinatorial",
+   "group": "Functional",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 9,
+   "name": "Business-rule/workflow",
+   "group": "Functional",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 10,
+   "name": "Content/copy",
+   "group": "Functional",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 11,
+   "name": "Performance/benchmark",
+   "group": "Performance family",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 12,
+   "name": "Load",
+   "group": "Performance family",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": true
+  },
+  {
+   "no": 13,
+   "name": "Stress",
+   "group": "Performance family",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": true
+  },
+  {
+   "no": 14,
+   "name": "Spike",
+   "group": "Performance family",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": true
+  },
+  {
+   "no": 15,
+   "name": "Soak/endurance",
+   "group": "Performance family",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": true
+  },
+  {
+   "no": 16,
+   "name": "Scalability",
+   "group": "Performance family",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": true
+  },
+  {
+   "no": 17,
+   "name": "Capacity",
+   "group": "Performance family",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": true
+  },
+  {
+   "no": 18,
+   "name": "Volume",
+   "group": "Performance family",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": true
+  },
+  {
+   "no": 19,
+   "name": "Web performance",
+   "group": "Performance family",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 20,
+   "name": "SAST",
+   "group": "Security",
+   "needs": [
+    "code"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 21,
+   "name": "DAST",
+   "group": "Security",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 22,
+   "name": "Dependency/SCA",
+   "group": "Security",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": true,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 23,
+   "name": "Secrets scanning",
+   "group": "Security",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": true,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 24,
+   "name": "Authentication",
+   "group": "Security",
+   "needs": [
+    "url",
+    "test_accounts"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 25,
+   "name": "Authorization/RBAC",
+   "group": "Security",
+   "needs": [
+    "url",
+    "test_accounts"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 26,
+   "name": "IDOR/BOLA",
+   "group": "Security",
+   "needs": [
+    "url",
+    "test_accounts"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 27,
+   "name": "Injection",
+   "group": "Security",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 28,
+   "name": "Session/JWT/cookie",
+   "group": "Security",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 29,
+   "name": "API security",
+   "group": "Security",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 30,
+   "name": "CORS/headers/TLS",
+   "group": "Security",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 31,
+   "name": "Firebase rules/App Check",
+   "group": "Security",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 32,
+   "name": "Mobile security",
+   "group": "Security",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 33,
+   "name": "Privacy/compliance",
+   "group": "Security",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 34,
+   "name": "Rate-limit/brute-force/abuse",
+   "group": "Security",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 35,
+   "name": "Penetration testing",
+   "group": "Security",
+   "needs": [
+    "human"
+   ],
+   "mode": "human",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 36,
+   "name": "Business-logic abuse",
+   "group": "Security",
+   "needs": [
+    "url",
+    "test_accounts"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 37,
+   "name": "Infrastructure/cloud config",
+   "group": "Security",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 38,
+   "name": "API functional",
+   "group": "API/contract",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 39,
+   "name": "Schema/contract",
+   "group": "API/contract",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 40,
+   "name": "Consumer-driven contract",
+   "group": "API/contract",
+   "needs": [
+    "code"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 41,
+   "name": "API fuzzing/property-based",
+   "group": "API/contract",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": true
+  },
+  {
+   "no": 42,
+   "name": "API versioning/backward compatibility",
+   "group": "API/contract",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 43,
+   "name": "Pagination/filter/sort",
+   "group": "API/contract",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 44,
+   "name": "API rate-limit/quota",
+   "group": "API/contract",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": true
+  },
+  {
+   "no": 45,
+   "name": "Webhook",
+   "group": "API/contract",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 46,
+   "name": "Schema/migration",
+   "group": "Database",
+   "needs": [
+    "backend_access"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 47,
+   "name": "Integrity/constraints",
+   "group": "Database",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 48,
+   "name": "Transaction/isolation",
+   "group": "Database",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 49,
+   "name": "Data migration/ETL",
+   "group": "Database",
+   "needs": [
+    "backend_access"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 50,
+   "name": "Index/slow query",
+   "group": "Database",
+   "needs": [
+    "backend_access"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 51,
+   "name": "Backup/restore",
+   "group": "Database",
+   "needs": [
+    "backend_access"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 52,
+   "name": "Seed/fixture",
+   "group": "Database",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 53,
+   "name": "Firestore modeling/cost",
+   "group": "Database",
+   "needs": [
+    "backend_access"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 54,
+   "name": "Data retention/deletion",
+   "group": "Database",
+   "needs": [
+    "backend_access"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 55,
+   "name": "Visual regression",
+   "group": "UI/UX",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 56,
+   "name": "Layout/responsive",
+   "group": "UI/UX",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 57,
+   "name": "Design-fidelity",
+   "group": "UI/UX",
+   "needs": [
+    "prd_or_reconstructed"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 58,
+   "name": "Usability/heuristic",
+   "group": "UI/UX",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 59,
+   "name": "Accessibility",
+   "group": "UI/UX",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 60,
+   "name": "Mobile accessibility",
+   "group": "UI/UX",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 61,
+   "name": "Localization/i18n",
+   "group": "UI/UX",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 62,
+   "name": "RTL",
+   "group": "UI/UX",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 63,
+   "name": "Dark mode/theming",
+   "group": "UI/UX",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 64,
+   "name": "Text scaling",
+   "group": "UI/UX",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 65,
+   "name": "Empty/loading/error states",
+   "group": "UI/UX",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 66,
+   "name": "Microcopy",
+   "group": "UI/UX",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 67,
+   "name": "Browser",
+   "group": "Compatibility",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 68,
+   "name": "OS version",
+   "group": "Compatibility",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 69,
+   "name": "Device/OEM",
+   "group": "Compatibility",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 70,
+   "name": "Screen size/density/foldable",
+   "group": "Compatibility",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 71,
+   "name": "Orientation",
+   "group": "Compatibility",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 72,
+   "name": "Network conditions",
+   "group": "Compatibility",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 73,
+   "name": "Email-client compatibility",
+   "group": "Compatibility",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 74,
+   "name": "Install/upgrade/uninstall",
+   "group": "Mobile-specific",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 75,
+   "name": "Permissions",
+   "group": "Mobile-specific",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 76,
+   "name": "Interruptions",
+   "group": "Mobile-specific",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 77,
+   "name": "Background/foreground lifecycle",
+   "group": "Mobile-specific",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 78,
+   "name": "Battery/thermal",
+   "group": "Mobile-specific",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 79,
+   "name": "Memory/leaks",
+   "group": "Mobile-specific",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 80,
+   "name": "Crash and ANR",
+   "group": "Mobile-specific",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 81,
+   "name": "Offline/sync",
+   "group": "Mobile-specific",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 82,
+   "name": "Deep links",
+   "group": "Mobile-specific",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 83,
+   "name": "Push notifications",
+   "group": "Mobile-specific",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 84,
+   "name": "App store compliance",
+   "group": "Mobile-specific",
+   "needs": [
+    "human"
+   ],
+   "mode": "human",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 85,
+   "name": "Release signing/build",
+   "group": "Mobile-specific",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 86,
+   "name": "Gestures",
+   "group": "Mobile-specific",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 87,
+   "name": "Biometric",
+   "group": "Mobile-specific",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 88,
+   "name": "Camera/media/sensors",
+   "group": "Mobile-specific",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 89,
+   "name": "In-app purchase/subscription",
+   "group": "Mobile-specific",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 90,
+   "name": "OTA/force update",
+   "group": "Mobile-specific",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 91,
+   "name": "App size",
+   "group": "Mobile-specific",
+   "needs": [
+    "mobile_build"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "mobile",
+   "writes": false
+  },
+  {
+   "no": 92,
+   "name": "Crash/stability",
+   "group": "Reliability",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 93,
+   "name": "Recovery/failover",
+   "group": "Reliability",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 94,
+   "name": "Chaos",
+   "group": "Reliability",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": true
+  },
+  {
+   "no": 95,
+   "name": "Retry/timeout/backoff",
+   "group": "Reliability",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 96,
+   "name": "Error handling",
+   "group": "Reliability",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 97,
+   "name": "Idempotency",
+   "group": "Reliability",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 98,
+   "name": "Concurrency/race",
+   "group": "Reliability",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 99,
+   "name": "Data loss/durability",
+   "group": "Reliability",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 100,
+   "name": "Graceful degradation",
+   "group": "Reliability",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 101,
+   "name": "Disaster recovery drill",
+   "group": "Reliability",
+   "needs": [
+    "human"
+   ],
+   "mode": "human",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 102,
+   "name": "FPS/jank",
+   "group": "Smoothness",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 103,
+   "name": "Startup time",
+   "group": "Smoothness",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 104,
+   "name": "Animation",
+   "group": "Smoothness",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 105,
+   "name": "Scroll performance",
+   "group": "Smoothness",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 106,
+   "name": "Shader/first-run jank",
+   "group": "Smoothness",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 107,
+   "name": "Smoke",
+   "group": "Process-level",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 108,
+   "name": "Sanity",
+   "group": "Process-level",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 109,
+   "name": "Regression",
+   "group": "Process-level",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 110,
+   "name": "Exploratory",
+   "group": "Process-level",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 111,
+   "name": "UAT",
+   "group": "Process-level",
+   "needs": [
+    "human"
+   ],
+   "mode": "human",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 112,
+   "name": "Alpha/beta",
+   "group": "Process-level",
+   "needs": [
+    "human"
+   ],
+   "mode": "human",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 113,
+   "name": "A/B experiment validation",
+   "group": "Process-level",
+   "needs": [
+    "human"
+   ],
+   "mode": "human",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 114,
+   "name": "Release/deployment verification",
+   "group": "Process-level",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 115,
+   "name": "Rollback",
+   "group": "Process-level",
+   "needs": [
+    "ci"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 116,
+   "name": "Config/feature-flag",
+   "group": "Process-level",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 117,
+   "name": "Environment parity",
+   "group": "Process-level",
+   "needs": [
+    "ci"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 118,
+   "name": "CI/CD pipeline",
+   "group": "Process-level",
+   "needs": [
+    "ci"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 119,
+   "name": "Test-data management",
+   "group": "Process-level",
+   "needs": [
+    "ci"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 120,
+   "name": "Flaky test triage",
+   "group": "Process-level",
+   "needs": [
+    "ci"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 121,
+   "name": "Confirmation/retest",
+   "group": "Process-level",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 122,
+   "name": "Unit",
+   "group": "Code-level",
+   "needs": [
+    "code"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 123,
+   "name": "Component/widget",
+   "group": "Code-level",
+   "needs": [
+    "code"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 124,
+   "name": "Integration",
+   "group": "Code-level",
+   "needs": [
+    "code"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 125,
+   "name": "Snapshot",
+   "group": "Code-level",
+   "needs": [
+    "code"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 126,
+   "name": "Mutation",
+   "group": "Code-level",
+   "needs": [
+    "code"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 127,
+   "name": "Static analysis/lint/types",
+   "group": "Code-level",
+   "needs": [
+    "code"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 128,
+   "name": "Code quality/complexity",
+   "group": "Code-level",
+   "needs": [
+    "code"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 129,
+   "name": "Coverage",
+   "group": "Code-level",
+   "needs": [
+    "code"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 130,
+   "name": "Dependency health",
+   "group": "Code-level",
+   "needs": [
+    "code"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 131,
+   "name": "License compliance",
+   "group": "Code-level",
+   "needs": [
+    "code"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 132,
+   "name": "Architecture/code review",
+   "group": "Code-level",
+   "needs": [
+    "code"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 133,
+   "name": "Build reproducibility",
+   "group": "Code-level",
+   "needs": [
+    "code"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 134,
+   "name": "Dead code/bundle analysis",
+   "group": "Code-level",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": true,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 135,
+   "name": "Documentation accuracy",
+   "group": "Code-level",
+   "needs": [
+    "code"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 136,
+   "name": "Payments",
+   "group": "Specialized",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 137,
+   "name": "Payment reconciliation",
+   "group": "Specialized",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 138,
+   "name": "OTP/SMS",
+   "group": "Specialized",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 139,
+   "name": "Email delivery",
+   "group": "Specialized",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 140,
+   "name": "Time zones/dates/DST",
+   "group": "Specialized",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 141,
+   "name": "Currency/tax/rounding",
+   "group": "Specialized",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 142,
+   "name": "File upload/download",
+   "group": "Specialized",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 143,
+   "name": "Search",
+   "group": "Specialized",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 144,
+   "name": "Maps/geolocation",
+   "group": "Specialized",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 145,
+   "name": "Real-time/WebSocket",
+   "group": "Specialized",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 146,
+   "name": "Multi-tenant isolation",
+   "group": "Specialized",
+   "needs": [
+    "url",
+    "test_accounts"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 147,
+   "name": "Roles/permissions matrix",
+   "group": "Specialized",
+   "needs": [
+    "url",
+    "test_accounts"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 148,
+   "name": "Export/import/reports",
+   "group": "Specialized",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 149,
+   "name": "Third-party integrations",
+   "group": "Specialized",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 150,
+   "name": "Observability/logging",
+   "group": "Specialized",
+   "needs": [
+    "backend_access"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 151,
+   "name": "SEO",
+   "group": "Specialized",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 152,
+   "name": "PWA",
+   "group": "Specialized",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 153,
+   "name": "Admin panel/destructive-action safeguards",
+   "group": "Specialized",
+   "needs": [
+    "url",
+    "test_accounts"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 154,
+   "name": "Analytics/tracking",
+   "group": "Specialized",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 155,
+   "name": "Cache/search-index invalidation",
+   "group": "Specialized",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 156,
+   "name": "Scheduled jobs/queues",
+   "group": "Specialized",
+   "needs": [
+    "backend_access"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 157,
+   "name": "Legal/consent flows",
+   "group": "Specialized",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 158,
+   "name": "Accuracy/groundedness",
+   "group": "AI/LLM",
+   "needs": [
+    "ai_features"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 159,
+   "name": "Hallucination",
+   "group": "AI/LLM",
+   "needs": [
+    "ai_features"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 160,
+   "name": "Prompt injection",
+   "group": "AI/LLM",
+   "needs": [
+    "ai_features"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 161,
+   "name": "Jailbreak/safety/toxicity",
+   "group": "AI/LLM",
+   "needs": [
+    "ai_features"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 162,
+   "name": "PII/data leakage",
+   "group": "AI/LLM",
+   "needs": [
+    "ai_features"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 163,
+   "name": "Bias/fairness",
+   "group": "AI/LLM",
+   "needs": [
+    "ai_features"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 164,
+   "name": "Consistency",
+   "group": "AI/LLM",
+   "needs": [
+    "ai_features"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 165,
+   "name": "Cost/latency",
+   "group": "AI/LLM",
+   "needs": [
+    "ai_features"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 166,
+   "name": "Agent/tool-action",
+   "group": "AI/LLM",
+   "needs": [
+    "ai_features"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 167,
+   "name": "RAG retrieval quality",
+   "group": "AI/LLM",
+   "needs": [
+    "ai_features"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 168,
+   "name": "Prompt/model regression",
+   "group": "AI/LLM",
+   "needs": [
+    "ai_features"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 169,
+   "name": "Fallback behavior",
+   "group": "AI/LLM",
+   "needs": [
+    "ai_features"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 170,
+   "name": "Output schema validity",
+   "group": "AI/LLM",
+   "needs": [
+    "ai_features"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 171,
+   "name": "Multilingual quality",
+   "group": "AI/LLM",
+   "needs": [
+    "ai_features"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 172,
+   "name": "Regional reachability and market-profile",
+   "group": "Additions",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 173,
+   "name": "Supply-chain and CI/CD pipeline hardening",
+   "group": "Additions",
+   "needs": [
+    "code"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 174,
+   "name": "Jurisdiction compliance mapping",
+   "group": "Additions",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 175,
+   "name": "UI-to-server truth and state-propagation",
+   "group": "Additions",
+   "needs": [
+    "url",
+    "test_accounts"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 176,
+   "name": "Requirements traceability and test-case quality",
+   "group": "Additions",
+   "needs": [
+    "prd_or_reconstructed"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 177,
+   "name": "Cross-product suite consistency",
+   "group": "Additions",
+   "needs": [
+    "url"
+   ],
+   "mode": "decide",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 178,
+   "name": "Caching",
+   "group": "Additions",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 179,
+   "name": "Pagination and long lists",
+   "group": "Additions",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 180,
+   "name": "Loading-state simulation and skeleton screens",
+   "group": "Additions",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 181,
+   "name": "Perceived performance and smoothness under real conditions",
+   "group": "Additions",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  }
+ ]
+}
