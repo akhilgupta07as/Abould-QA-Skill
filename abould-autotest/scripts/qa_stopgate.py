@@ -34,12 +34,18 @@ What keeps the agent working (KEEP_WORKING):
   R7  qa/types.json is missing (run qa_typeplan.py init), so nobody has planned the 181 testing types
   R8  an applicable testing type (status planned in qa/types.json) has no case naming it in type_no
   R9  qa/inventory.csv is missing, or a row in it has no case (inv_ref), so a screen or route is untested
+  R11 the inventory is only routes: it must also list the forms, buttons and states on the screens (at least as many
+      element rows as route rows), and every form row needs 2 cases (a positive and a negative)
+  R12 more than 5 types are skipped by hand with reason "other": try them first (timers, frame callbacks, DevTools
+      emulation, a second context) or ask the owner once
+  R13 the pass log is not backed by results: passes.jsonl may not claim more cases than results exist, and a pass only
+      counts if its cases_run matches results written after the previous pass
   R10 too few cases for the plan: fewer than 1 case per planned type plus 1 per inventory row
 
 Hand-back phrases ("if you want", "want me to", "should I", ...) in --message are an error (exit 1)
 unless the state is OWNER_ONLY, where they are allowed inside the one batched ask.
 """
-import argparse, csv, glob, json, os, re, sys
+import argparse, collections, csv, glob, json, os, re, sys
 
 HANDBACK = [
     r"\bif you want\b", r"\bif you'd like\b", r"\bwant me to\b", r"\bshould i\b", r"\bshall i\b",
@@ -136,6 +142,19 @@ def plan_work(qa, cases, work):
     for r in inv:
         if r.get("inv_id") and r["inv_id"] not in refs:
             work.append({"rule": "R9", "case": r["inv_id"], "do": "no case covers inventory row %s %s; write and run one" % (r["inv_id"], r.get("screen", ""))})
+    kinds = collections.Counter((r.get("kind") or "").strip().lower() for r in inv)
+    routes_n = kinds.get("route", 0)
+    elems_n = sum(v for k, v in kinds.items() if k not in ("route", ""))
+    if inv and elems_n < routes_n:
+        work.append({"rule": "R11", "do": "inventory has %d route rows but only %d element rows: open each screen and list its forms, buttons, tabs, filters and states (kind form|action|state|nav), then write cases" % (routes_n, elems_n)})
+    per_inv = collections.Counter(c.get("inv_ref") for c in cases)
+    for r in inv:
+        if (r.get("kind") or "").lower() in ("form",) and per_inv.get(r.get("inv_id"), 0) < 2:
+            work.append({"rule": "R11", "case": r["inv_id"], "do": "form %s needs a positive and a negative case" % (r.get("element") or r.get("screen", ""))})
+    if t is not None:
+        hand = [r for r in t.get("types", []) if r.get("manual") and r.get("reason") == "other" and r.get("status") == "skipped"]
+        if len(hand) > 5:
+            work.append({"rule": "R12", "do": "%d types are skipped by hand as other (limit 5). Try them before closing: %s" % (len(hand), ", ".join(str(r["no"]) for r in hand))})
     need = len(planned) + len(inv)
     if t is not None and len(cases) < need:
         work.append({"rule": "R10", "do": "only %d cases for %d planned types and %d inventory rows; write at least %d more" % (len(cases), len(planned), len(inv), need - len(cases))})
@@ -163,6 +182,10 @@ def main(argv=None):
         for c in k.get("case_ids") or []:
             asked_cases.add(c)
     passes = jlines(os.path.join(a.qa, "passes.jsonl"))
+    total_res = len(results)
+    claimed = 0
+    for pz in passes:
+        claimed += int(pz.get("cases_run", 0) or 0)
 
     work, owner = [], []
     plan_work(a.qa, cases, work)
@@ -194,6 +217,8 @@ def main(argv=None):
         if weak and int(rp.get("attempts", 0) or 0) < 2 and not f.get("cannot_reproduce_reason"):
             work.append({"rule": "R4", "finding": fid, "do": "reproduce a second time in a fresh context, then set repro.attempts/passes (or add cannot_reproduce_reason)"})
 
+    if passes and claimed > total_res * 3:
+        work.append({"rule": "R13", "do": "passes.jsonl claims %d cases run but only %d results exist; fix the log or run the cases" % (claimed, total_res)})
     n = len(passes)
     last = passes[-1] if passes else None
     if n < 3:

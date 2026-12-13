@@ -253,17 +253,17 @@ if mode=="netly":        # first pass only, one case never run, a failure withou
     F=[fnd("F-UX-004",1,1,st="inferred")]
 elif mode=="clean":      # everything done, findings reproduced twice, two passes, last one quiet
     R=[res("ACC-USR-001","pass"),res("ACC-USR-002","fail",finding_id="F-UX-004"),res("CHT-USR-001","pass"),res("ORD-USR-001","pass")]
-    F=[fnd("F-UX-004",2,2)]; P=[{"pass":1,"cases_run":4,"new_confirmed":1},{"pass":2,"cases_run":60,"new_confirmed":0}]
+    F=[fnd("F-UX-004",2,2)]; P=[{"pass":1,"cases_run":4,"new_confirmed":1},{"pass":2,"cases_run":4,"new_confirmed":0}]
 elif mode=="owner":      # only an owner item is left and it has been asked
     R=[res("ACC-USR-001","pass"),res("ACC-USR-002","pass"),res("CHT-USR-001","blocked",blocked_reason="needs_creds"),res("ORD-USR-001","pass")]
-    P=[{"pass":1,"cases_run":4,"new_confirmed":0},{"pass":2,"cases_run":60,"new_confirmed":0}]
+    P=[{"pass":1,"cases_run":4,"new_confirmed":0},{"pass":2,"cases_run":4,"new_confirmed":0}]
     A=[{"need":"second account","reason":"needs_creds","case_ids":["CHT-USR-001"]}]
 elif mode=="unasked":    # same but the ask was never written
     R=[res("ACC-USR-001","pass"),res("ACC-USR-002","pass"),res("CHT-USR-001","blocked",blocked_reason="needs_creds"),res("ORD-USR-001","pass")]
-    P=[{"pass":1,"cases_run":4,"new_confirmed":0},{"pass":2,"cases_run":60,"new_confirmed":0}]
+    P=[{"pass":1,"cases_run":4,"new_confirmed":0},{"pass":2,"cases_run":4,"new_confirmed":0}]
 elif mode=="busy":       # pass 2 found many bugs, so a third pass is required
     R=[res("ACC-USR-001","pass"),res("ACC-USR-002","pass"),res("CHT-USR-001","pass"),res("ORD-USR-001","pass")]
-    P=[{"pass":1,"cases_run":4,"new_confirmed":0},{"pass":2,"cases_run":50,"new_confirmed":3}]
+    P=[{"pass":1,"cases_run":4,"new_confirmed":0},{"pass":2,"cases_run":4,"new_confirmed":3}]
 json.dump(R,open(qa+"/packets/results-P01.json","w")); json.dump(F,open(qa+"/packets/findings-P01.json","w"))
 open(qa+"/passes.jsonl","w").write("".join(json.dumps(x)+"\n" for x in P)); open(qa+"/asks.jsonl","w").write("".join(json.dumps(x)+"\n" for x in A))
 PYEOF
@@ -302,6 +302,30 @@ qa="$SG/qa"; rows=list(csv.DictReader(open(qa+"/cases.csv"))); rows=rows[:3]
 w=csv.DictWriter(open(qa+"/cases.csv","w",newline=""),fieldnames=rows[0].keys()); w.writeheader(); w.writerows(rows)
 PYEOF
 o=$($G --qa $SG/qa); rc=$?; chk "too few cases for the plan keeps working" $rc 1; has "R10 says how many" "R10.*more" "$o"
+# depth rules R11 to R13
+mk clean; python3 - <<PYEOF
+import csv,json
+qa="$SG/qa"
+w=csv.writer(open(qa+"/inventory.csv","w",newline="")); w.writerow(["inv_id","role","screen","element","kind"]); w.writerow(["INV-1","USR","a","page","route"]); w.writerow(["INV-2","USR","b","page","route"])
+PYEOF
+o=$($G --qa $SG/qa); chk "routes-only inventory keeps working" $? 1; has "R11 asks for elements" "R11.*element rows" "$o"
+mk clean; python3 - <<PYEOF
+import csv
+qa="$SG/qa"
+w=csv.writer(open(qa+"/inventory.csv","w",newline="")); w.writerow(["inv_id","role","screen","element","kind"]); w.writerow(["INV-1","USR","a","page","route"]); w.writerow(["INV-2","USR","b","Save form","form"])
+rows=list(csv.DictReader(open(qa+"/cases.csv"))); [r.update(inv_ref="INV-1") for r in rows[:3]]; rows[3]["inv_ref"]="INV-2"
+w=csv.DictWriter(open(qa+"/cases.csv","w",newline=""),fieldnames=rows[0].keys()); w.writeheader(); w.writerows(rows)
+PYEOF
+o=$($G --qa $SG/qa); chk "form with one case keeps working" $? 1; has "R11 wants positive and negative" "R11.*positive and a negative" "$o"
+mk clean; python3 - <<PYEOF
+import json
+qa="$SG/qa"; t=json.load(open(qa+"/types.json"))
+t["types"]+= [{"no":50+i,"status":"skipped","reason":"other","manual":True} for i in range(6)]
+json.dump(t,open(qa+"/types.json","w"))
+PYEOF
+o=$($G --qa $SG/qa); chk "six hand-skipped other types keep working" $? 1; has "R12 names the limit" "R12.*limit 5" "$o"
+mk clean; echo '{"pass": 3, "cases_run": 9000, "new_confirmed": 0}' >> $SG/qa/passes.jsonl
+o=$($G --qa $SG/qa); chk "invented pass log keeps working" $? 1; has "R13 says so" "R13" "$o"
 # type plan tool
 TP="$PY $PWD/$S/qa_typeplan.py"; TQ=$T/tp; mkdir -p $TQ/qa
 printf 'inputs:\n  url: yes\n  code: no\n  mobile_build: no\n  test_accounts: yes\n  backend_access: no\n  ci: no\nenv_class: E1\nproject:\n  platforms: [web]\n' > $TQ/qa/project.yaml

@@ -121,8 +121,8 @@ def resolve(a):
         if r["no"] == a.no:
             if a.status in ("skipped", "human") and a.reason not in REASONS:
                 print("reason must be one of %s" % sorted(REASONS), file=sys.stderr); return 2
-            if a.status == "na" and len(a.note.strip()) < 8:
-                print("na needs a note of at least 8 characters saying why", file=sys.stderr); return 2
+            if a.status == "na" and len(a.note.strip()) < 20:
+                print("na needs a note of at least 20 characters saying why", file=sys.stderr); return 2
             r.update({"status": a.status, "reason": a.reason or "", "note": a.note, "manual": True})
             save(a.out, d); print("type %d -> %s" % (a.no, a.status)); return 0
     print("no such type", file=sys.stderr); return 2
