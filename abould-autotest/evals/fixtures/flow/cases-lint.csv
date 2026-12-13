@@ -1,0 +1,2 @@
+case_id,module,sub_module,role,title,preconditions,steps,test_data,expected,priority,type_no,req_ref,inv_ref,status
+ABC-CLI-001,ABC,,CLI,Open the settings page,,Open the settings page,,Meets the standard for this check,P2,1,R-001,,not_run

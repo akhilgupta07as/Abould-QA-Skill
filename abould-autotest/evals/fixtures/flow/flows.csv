@@ -1,0 +1,4 @@
+flow_id,name,kind,priority,actors,states,transitions,money,needs_write,assumptions,source
+FL-01,Booking lifecycle,state_machine,P0,client;provider,requested;accepted;completed;cancelled,requested>accepted;accepted>completed;accepted>cancelled;!completed>requested,no,yes,,reconstructed
+FL-02,Pay and split,money,P0,client;provider;platform,paid;refunded,paid>refunded,yes,yes,A-01 commission 10 percent,reconstructed
+FL-03,Profile photo,journey,P3,client,,,no,yes,,reconstructed

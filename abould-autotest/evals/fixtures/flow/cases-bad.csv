@@ -1,0 +1,5 @@
+case_id,module,sub_module,role,title,preconditions,steps,test_data,expected,priority,type_no,req_ref,inv_ref,status,flow_ref,case_kind,transition,env_need,blocked_reason,unblock_ask,assumption
+FLW-CLI-001,FLW,FL-01,CLI,Client books and provider accepts,Two accounts,"1) Client requests 2) Provider accepts","service QA-SVC-1","Order shows status Accepted for both roles",P0,5,R-001,,not_run,FL-01,transition,requested>accepted,none,,,
+FLW-CLI-002,FLW,FL-02,CLI,Split math,,Split math,,works as the product rules say,P0,141,R-002,,not_run,FL-02,money,,none,,,
+FLW-CLI-003,FLW,FL-02,CLI,Refund path,Paid order,"1) Cancel 2) Look at wallet",paid order,Wallet shows the refund,P0,136,R-002,,blocked,FL-02,e2e,paid>refunded,test_payment_mode,,,
+FLW-CLI-004,FLW,FL-09,CLI,Case of a flow that does not exist,Account,"1) Open page",none,Page opens fine,P2,1,R-003,,not_run,FL-09,e2e,,none,,,

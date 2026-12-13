@@ -1,10 +1,10 @@
 ---
 name: "abould-autotest"
-version: "2.9"
+version: "2.10"
 description: "Autonomous QA for apps, websites and backends: test my app, find bugs, write test cases, QA this site, security test, API test, performance test, mobile or accessibility check, retest fixes, regression after a commit, release check. Give a repo, a live URL or a PRD; any one is enough, and missing inputs (no code, no accounts, no build) are skipped without getting stuck. A lead agent plans by risk, runs verified tests under strict safety rules and delivers an Abould branded PDF with a one-page owner decision sheet. Not for building features."
 ---
 
-# Abould AutoTest (v2.9)
+# Abould AutoTest (v2.10)
 
 End-to-end testing with little prompting. The user gives any of: **code** (folder/repo), **URL**, **PRD/requirements**. One input is enough; more gives deeper coverage. Infer, assume, record assumptions, keep going until the exit criteria in section 10 hold.
 
@@ -117,16 +117,20 @@ Pick one at intake (field `run_mode`); say which in the intake message.
 - Choose applicable testing types (a website has no ADB streams; a backend has no UI types; add AI-feature types only if an LLM is used; AI evals need the intake `ai_features` block and written red-team approval).
 - Build the **coverage matrix** (module x role x screen x state) after the inventory (2b). It is the exit checklist.
 
-### 2b. Inventory, then cases
+### 2b. Flow map, inventory, then cases
 
-Format, columns, ID scheme and traceability live in `references/09-templates.md` T8. Steps:
+Format, columns, ID scheme and traceability live in `references/09-templates.md` T8. The method for business flows, the case library and the lint rules live in `references/12-flow-based-case-design.md` (read it before writing any case). **Cases follow business flows, not screens.** Steps:
+0. **Business flow map FIRST (mandatory, before any case).** Write `qa/flows.csv` and `qa/flows.md`: actors and the accounts each needs, entities, a state machine per entity (every state, who moves it, every transition), the money flow (who pays, holds and receives what, when; commission, tax, fees, refunds, payouts, rounding; one worked example with numbers), the cross-role effects matrix (action by role A, what role B and the public see), and an assumption register (every rule you did not read from a document, with the value used and the owner question). No PRD: reconstruct the rules from tabs (states), buttons (transitions), money screens, empty states, legal copy and network fields, and label them "reconstructed" (12 section 3). A product with two or more roles or any payment, booking, order or subscription must have at least one money flow, one state machine and one cross-role matrix, or the map is rejected.
 1. **Inventory per role:** walk every nav item, route, tab, button, form, modal and state in the live UI, plus the route list from code, into `qa/inventory.csv`.
-2. **Requirements:** number every PRD, handbook and user-stated feature R-001... in `qa/requirements.csv`. A feature the user names in chat is a requirement.
-3. **Cases:** `qa/cases.csv`, ID `<MODULE>-<ROLE>-<NNN>`, each with priority P0-P3, requirement ref, inventory ref, one oracle. Write cases per role and screen from the live UI; never "repeat for other roles". Code-review verdicts live in a separate column, never in status.
-4. **Completeness gate (script):** every inventory row and every requirement has at least one case, every case has a ref. Print gaps before testing; show the user counts, not rows. Reconcile with any feature list the user stated and fix gaps before running.
-5. **Case lint:** no duplicates, no missing expected result, no vague oracle words, a cap on Blocked share, report "effective cases" beside raw.
-6. **Status enum:** pass, fail, blocked (reason code), not_run, na, waived (with user quote), deferred (with `retry_after`), needs_human. Time-gated cases get a scheduled retest.
-7. **Oracle ladder** for every state-changing UI action: (1) network request seen, (2) server response, (3) re-fetch after reload or in a second session, (4) downstream effect (login blocked, listing hidden, email in sink). A UI case cannot pass on API evidence alone, and "success toast" never passes without steps 1 to 3.
+2. **Requirements:** number every PRD, handbook and user-stated feature R-001... in `qa/requirements.csv`. A feature the user names in chat is a requirement. One requirement per business capability (for example "client pays, platform keeps commission, provider is paid"), never one per button or route; reconstructed requirements say what the product must do, not "behaviour of area X".
+3. **Cases:** `qa/cases.csv`, ID `<MODULE>-<ROLE>-<NNN>`, each with priority P0-P3, requirement ref, inventory ref, `flow_ref`, `case_kind`, one oracle. Derive them in this order (12 section 4): an end-to-end case for every flow; a case for every valid state transition and a negative case for every forbidden one; a decision-table row per rule combination; boundary and equivalence cases for every number and text; cross-role cases for every row of the matrix; notification and chat checks per state change. Then add screen and field cases from the inventory. Write cases per role and screen from the live UI; never "repeat for other roles". Code-review verdicts live in a separate column, never in status.
+4. **Money cases need numbers.** Test data has the exact price, hours, rate, tax and commission; expected has the computed amounts with two decimals (price, tax, total, commission, provider share, refund, fee, balance), from an independent oracle (141.A) and the ledger invariants (12 section 5). Rules not read from a document are assumptions in the register, never silent guesses.
+5. **Writes are written, then run or planned.** A case that needs writes, a second account, payment test mode, admin access or a clock is NEVER left out. Write it with `env_need`; run it when the project already allows it (your own tagged accounts on a confirmed test server need no owner); otherwise `blocked` with a reason code and an exact `unblock_ask`, batched into one owner message. Never use "needs writes" as a reason to skip (12 section 7). The report keeps a **Major flow coverage** table (flow, cases, e2e, transitions covered, run, passed, failed, planned-blocked with ask).
+6. **Completeness gate (script):** `python3 -I scripts/check_cases.py --cases qa/cases.csv --inventory qa/inventory.csv --requirements qa/requirements.csv --flows qa/flows.csv`. Every inventory row, requirement and flow has a case; every P0/P1 flow has an e2e case; every transition has a case; money cases carry numbers. Print gaps before testing; show the user counts, not rows. Reconcile with any feature list the user stated and fix gaps before running.
+7. **Case lint:** no duplicates, no missing expected result, no title equal to steps, no generic or vague oracle ("works", "meets the standard", "as the product rules say"), a cap on Blocked share (blocked with a reason and an ask is shown separately), report "effective cases" beside raw. Use `--strict-lint` for the gate before the first run.
+8. **Lead self-review:** answer the 12 questions in `references/12-flow-based-case-design.md` section 9 in `qa/case-review.md` before cases are accepted.
+9. **Status enum:** pass, fail, blocked (reason code and unblock_ask), not_run, na, waived (with user quote), deferred (with `retry_after`), needs_human. Time-gated cases get a scheduled retest.
+10. **Oracle ladder** for every state-changing UI action: (1) network request seen, (2) server response, (3) re-fetch after reload or in a second session, (4) downstream effect (login blocked, listing hidden, email in sink). A UI case cannot pass on API evidence alone, and "success toast" never passes without steps 1 to 3.
 
 ## 3. Static analysis (only when code is available; with a URL only, skip this section and use 1e)
 
@@ -192,6 +196,7 @@ Pick every type that applies and read its file before running it. Each file give
 | UI/UX, accessibility, localization, AI features | 55-66, 158-171 | `references/05-ui-ux-accessibility-ai.md` |
 | Missing inputs: URL only, no code, no accounts, no build, no database | all | `references/11-input-modes.md` |
 | Regional and legal profiles (China, Mongolia, South Africa, UK/EU, India, Canada, Gulf, USA) | per market | `references/10-market-profiles.md` |
+| Business flows: flow map, state, money and cross-role case design, case library for marketplaces, payments, bookings | before writing any case | `references/12-flow-based-case-design.md` |
 | Payment gateways | part of 136 | `references/06-payment-gateways.md` (sandbox only) |
 | Lessons from real runs, patterns, report rules, intake demands | every run | `references/08-run-lessons-and-patterns.md` (parts A and E at intake, part B while planning) |
 | Stack-specific commands, tools, vulnerabilities, database sheets | every type | `references/07-stack-adaptation.md` |

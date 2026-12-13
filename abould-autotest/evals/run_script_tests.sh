@@ -56,6 +56,26 @@ rq=[r for r in csv.DictReader(open("$FX/requirements.csv")) if r["req_id"] not i
 PY
 $PY $S/check_cases.py --cases $T/cases-ok.csv --inventory $T/inv-ok.csv --requirements $T/req-ok.csv >/dev/null; chk "clean case set passes the gate" $? 0
 
+echo "## check_cases.py flow rules (v2.10)"
+FF=$FX/flow
+o=$($PY $S/check_cases.py --cases $FF/cases-good.csv --flows $FF/flows.csv); chk "good flow set passes" $? 0
+has "flow coverage table printed" "FLOW COVERAGE" "$o"; has "transitions counted" "4/4" "$o"
+o=$($PY $S/check_cases.py --cases $FF/cases-bad.csv --flows $FF/flows.csv); chk "bad flow set fails" $? 1
+has "flow without e2e case" "no end-to-end case" "$o"; has "state transition without case" "state transition accepted>completed has no case" "$o"
+has "invalid transition needs negative case" "invalid transition completed>requested has no negative case" "$o"
+has "unknown flow_ref" "flow_ref FL-09 not in flows.csv" "$o"; has "money flow expected needs amount" "expected has no amount with 2 decimals" "$o"
+has "money flow test_data needs numbers" "test_data has no numbers" "$o"; has "money flow needs decision case" "money flow has no decision-table or boundary case" "$o"
+has "blocked needs reason" "blocked without a valid blocked_reason" "$o"; has "blocked needs unblock_ask" "blocked without unblock_ask" "$o"
+has "title equals steps warned" "title equals steps" "$o"; has "generic oracle warned" "generic oracle" "$o"
+has "P0 without test data warned" "has no test_data" "$o"
+o=$($PY $S/check_cases.py --cases $FF/cases-lint.csv); chk "lint alone only warns (exit 0)" $? 0; has "lint warns title=steps" "WARN  ABC-CLI-001: title equals steps" "$o"
+$PY $S/check_cases.py --cases $FF/cases-lint.csv --strict-lint >/dev/null; chk "--strict-lint turns lint into errors (exit 1)" $? 1
+o=$($PY $S/check_cases.py --cases $FF/cases-good.csv --cases $FF/cases-lint.csv --flows $FF/flows.csv --json); has "two --cases files are merged" '"raw_cases": 9' "$o"; has "json has flow_coverage" '"flow_coverage"' "$o"
+$PY $S/check_cases.py --cases $FX/cases.csv --flows $FF/flows.csv >$T/nf.txt; chk "cases file without flow_ref fails with --flows" $? 1; has "missing flow_ref column explained" "has no flow_ref column" "$(cat $T/nf.txt)"
+o=$($PY $S/check_cases.py --cases $FX/cases.csv); has "money cases without flows file warned" "no --flows file" "$o"
+o=$($PY $S/check_cases.py --cases $FX/cases.csv --cases $FF/cases-good.csv --flows $FF/flows.csv); hasnt "old cases file plus flow file: flow_ref column found" "has no flow_ref column" "$o"
+o=$($PY $S/check_cases.py --cases $FF/cases-good.csv --flows $FF/flows.csv --json); has "json lists planned_blocked count" '"planned_blocked": 1' "$o"
+
 echo "## sample app + qa_http.py"
 python3 sample-app/app.py --port $PORT >$T/app.log 2>&1 & APP=$!
 sleep 1

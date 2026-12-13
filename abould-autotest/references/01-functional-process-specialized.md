@@ -183,6 +183,7 @@ Conventions
 **Safety**: failure injection only on test env; never kill/stress shared services.
 
 ## 5 End-to-end/user-journey testing
+**Method for marketplaces, bookings and payments (v2.10): `12-flow-based-case-design.md`** (flow map, state-transition and decision-table cases, case library, money invariants). Use it before the checklist below.
 **Goal**: Verify complete business journeys across UI, API, DB, third parties, and roles work as one.
 **Preconditions**: Journey map per persona (e.g. sign-up -> verify -> browse -> order -> pay -> fulfil -> review); sandbox integrations; clean test data.
 **Checks**

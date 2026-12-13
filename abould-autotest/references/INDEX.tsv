@@ -1,5 +1,5 @@
 file	section	title	start	end
-00-testing-types-index.md	Quick-pick	which sections to load for which task	24	52
+00-testing-types-index.md	Quick-pick	which sections to load for which task	24	54
 01-functional-process-specialized.md	175	UI-to-server truth and state-propagation testing	10	26
 01-functional-process-specialized.md	176	Requirements traceability and test-case quality	27	43
 01-functional-process-specialized.md	177	Cross-product suite consistency	44	64
@@ -7,49 +7,49 @@ file	section	title	start	end
 01-functional-process-specialized.md	2	Positive/negative path testing	103	128
 01-functional-process-specialized.md	3	Boundary/equivalence testing	129	154
 01-functional-process-specialized.md	4	Edge-case/error-state testing	155	184
-01-functional-process-specialized.md	5	End-to-end/user-journey testing	185	210
-01-functional-process-specialized.md	6	Form validation testing	211	241
-01-functional-process-specialized.md	7	State/navigation testing	242	270
-01-functional-process-specialized.md	8	Data-driven/combinatorial testing	271	293
-01-functional-process-specialized.md	9	Business-rule/workflow testing	294	325
-01-functional-process-specialized.md	10	Content/copy testing	326	356
-01-functional-process-specialized.md	107	Smoke testing	357	382
-01-functional-process-specialized.md	108	Sanity testing	383	403
-01-functional-process-specialized.md	109	Regression testing	404	426
-01-functional-process-specialized.md	110	Exploratory testing	427	449
-01-functional-process-specialized.md	111	UAT (User Acceptance Testing)	450	471
-01-functional-process-specialized.md	112	Alpha/beta testing	472	494
-01-functional-process-specialized.md	113	A/B experiment validation	495	519
-01-functional-process-specialized.md	114	Release/deployment verification	520	545
-01-functional-process-specialized.md	115	Rollback testing	546	569
-01-functional-process-specialized.md	116	Config/feature-flag testing	570	595
-01-functional-process-specialized.md	117	Environment parity	596	619
-01-functional-process-specialized.md	118	CI/CD pipeline testing	620	646
-01-functional-process-specialized.md	119	Test-data management	647	671
-01-functional-process-specialized.md	120	Flaky test triage	672	694
-01-functional-process-specialized.md	121	Confirmation/retest	695	728
-01-functional-process-specialized.md	136	Payments testing	729	766
-01-functional-process-specialized.md	137	Payment reconciliation testing	767	792
-01-functional-process-specialized.md	138	OTP/SMS testing	793	824
-01-functional-process-specialized.md	139	Email delivery testing	825	853
-01-functional-process-specialized.md	140	Time zones/dates/DST testing	854	885
-01-functional-process-specialized.md	141	Currency/tax/rounding testing	886	923
-01-functional-process-specialized.md	142	File upload/download testing	924	954
-01-functional-process-specialized.md	143	Search testing	955	985
-01-functional-process-specialized.md	144	Maps/geolocation testing	986	1015
-01-functional-process-specialized.md	145	Real-time/WebSocket testing	1016	1045
-01-functional-process-specialized.md	146	Multi-tenant isolation testing	1046	1076
-01-functional-process-specialized.md	147	Roles/permissions matrix testing	1077	1108
-01-functional-process-specialized.md	148	Export/import/reports testing	1109	1138
-01-functional-process-specialized.md	149	Third-party integrations testing	1139	1169
-01-functional-process-specialized.md	150	Observability/logging testing	1170	1199
-01-functional-process-specialized.md	151	SEO testing	1200	1235
-01-functional-process-specialized.md	152	PWA testing	1236	1266
-01-functional-process-specialized.md	153	Admin panel/destructive-action safeguards	1267	1307
-01-functional-process-specialized.md	154	Analytics/tracking testing	1308	1339
-01-functional-process-specialized.md	155	Cache/search-index invalidation testing	1340	1369
-01-functional-process-specialized.md	156	Scheduled jobs/queues testing	1370	1410
-01-functional-process-specialized.md	157	Legal/consent flows testing	1411	1450
+01-functional-process-specialized.md	5	End-to-end/user-journey testing	185	211
+01-functional-process-specialized.md	6	Form validation testing	212	242
+01-functional-process-specialized.md	7	State/navigation testing	243	271
+01-functional-process-specialized.md	8	Data-driven/combinatorial testing	272	294
+01-functional-process-specialized.md	9	Business-rule/workflow testing	295	326
+01-functional-process-specialized.md	10	Content/copy testing	327	357
+01-functional-process-specialized.md	107	Smoke testing	358	383
+01-functional-process-specialized.md	108	Sanity testing	384	404
+01-functional-process-specialized.md	109	Regression testing	405	427
+01-functional-process-specialized.md	110	Exploratory testing	428	450
+01-functional-process-specialized.md	111	UAT (User Acceptance Testing)	451	472
+01-functional-process-specialized.md	112	Alpha/beta testing	473	495
+01-functional-process-specialized.md	113	A/B experiment validation	496	520
+01-functional-process-specialized.md	114	Release/deployment verification	521	546
+01-functional-process-specialized.md	115	Rollback testing	547	570
+01-functional-process-specialized.md	116	Config/feature-flag testing	571	596
+01-functional-process-specialized.md	117	Environment parity	597	620
+01-functional-process-specialized.md	118	CI/CD pipeline testing	621	647
+01-functional-process-specialized.md	119	Test-data management	648	672
+01-functional-process-specialized.md	120	Flaky test triage	673	695
+01-functional-process-specialized.md	121	Confirmation/retest	696	729
+01-functional-process-specialized.md	136	Payments testing	730	767
+01-functional-process-specialized.md	137	Payment reconciliation testing	768	793
+01-functional-process-specialized.md	138	OTP/SMS testing	794	825
+01-functional-process-specialized.md	139	Email delivery testing	826	854
+01-functional-process-specialized.md	140	Time zones/dates/DST testing	855	886
+01-functional-process-specialized.md	141	Currency/tax/rounding testing	887	924
+01-functional-process-specialized.md	142	File upload/download testing	925	955
+01-functional-process-specialized.md	143	Search testing	956	986
+01-functional-process-specialized.md	144	Maps/geolocation testing	987	1016
+01-functional-process-specialized.md	145	Real-time/WebSocket testing	1017	1046
+01-functional-process-specialized.md	146	Multi-tenant isolation testing	1047	1077
+01-functional-process-specialized.md	147	Roles/permissions matrix testing	1078	1109
+01-functional-process-specialized.md	148	Export/import/reports testing	1110	1139
+01-functional-process-specialized.md	149	Third-party integrations testing	1140	1170
+01-functional-process-specialized.md	150	Observability/logging testing	1171	1200
+01-functional-process-specialized.md	151	SEO testing	1201	1236
+01-functional-process-specialized.md	152	PWA testing	1237	1267
+01-functional-process-specialized.md	153	Admin panel/destructive-action safeguards	1268	1308
+01-functional-process-specialized.md	154	Analytics/tracking testing	1309	1340
+01-functional-process-specialized.md	155	Cache/search-index invalidation testing	1341	1370
+01-functional-process-specialized.md	156	Scheduled jobs/queues testing	1371	1411
+01-functional-process-specialized.md	157	Legal/consent flows testing	1412	1451
 02-security.md	20	SAST (static application security testing)	13	57
 02-security.md	21	DAST (dynamic application security testing)	58	100
 02-security.md	22	Dependency / SCA (software composition analysis)	101	139
@@ -205,6 +205,7 @@ file	section	title	start	end
 08-run-lessons-and-patterns.md	C	Checks that earlier lists were missing (add to the plan when the stack applies)	83	105
 08-run-lessons-and-patterns.md	D	Report and evidence rules	106	119
 08-run-lessons-and-patterns.md	E	Environment items to demand at intake (beyond section 1b of SKILL.md)	120	131
+08-run-lessons-and-patterns.md	F	Lessons from the Netly run (URL only, browser pane, one account with two roles)	132	152
 09-templates.md	Table	of contents	7	23
 09-templates.md	0	Conventions	24	68
 09-templates.md	T1	Finding record	69	224
@@ -226,35 +227,35 @@ file	section	title	start	end
 09-templates.md	Escalate	immediately (message the lead, then stop that thread)	391	394
 09-templates.md	Stop	conditions	395	398
 09-templates.md	Oracle	ladder (state-changing UI cases)	399	404
-09-templates.md	T4	Lead-agent prompt	405	452
-09-templates.md	T5	Tester-agent prompt	453	502
-09-templates.md	T6	Verifier-agent prompt	503	546
-09-templates.md	T7	Owner decision sheet	547	603
-09-templates.md	T8	Test-case format, ID scheme and traceability	604	664
-09-templates.md	T9	Retest log	665	680
-09-templates.md	New	findings caused by the fixes (regression)	681	684
-09-templates.md	Summary	(from script)	685	692
-09-templates.md	T10	Run ledger and audit log	693	735
-09-templates.md	T11	Risk-based test strategy	736	744
-09-templates.md	Risk	score per feature (fill for every module)	745	749
-09-templates.md	Priority	definitions	750	757
-09-templates.md	Depth	per priority	758	765
-09-templates.md	Always-planned	cross-cutting types (coverage matrix rows; fill for every module with data, lists or network calls)	766	770
-09-templates.md	Not	in scope (and who decided)	771	774
-09-templates.md	Estimate	(printed at G1)	775	777
-09-templates.md	Exit	rule	778	785
-09-templates.md	T12	Environment classification record	786	804
-09-templates.md	1	Environment classification	805	810
-09-templates.md	2	Quotes that changed a class	811	813
-09-templates.md	3	Go-ahead list (outward or irreversible actions the owner named)	814	818
-09-templates.md	4	Fence list (must never be called)	819	821
-09-templates.md	5	Allowed writes (E2 only; E1 uses tagged writes with an undo; E3 has none)	822	826
-09-templates.md	6	Rate limits and load	827	830
-09-templates.md	7	Downloads and installs approved (name, source, size, hash)	831	835
-09-templates.md	8	Offensive or AI red-team testing approval	836	838
-09-templates.md	9	Credentials and secrets	839	841
-09-templates.md	10	Sign-off	842	847
-09-templates.md	Scripts	that use these formats	848	861
+09-templates.md	T4	Lead-agent prompt	405	453
+09-templates.md	T5	Tester-agent prompt	454	503
+09-templates.md	T6	Verifier-agent prompt	504	547
+09-templates.md	T7	Owner decision sheet	548	604
+09-templates.md	T8	Test-case format, ID scheme and traceability	605	684
+09-templates.md	T9	Retest log	685	700
+09-templates.md	New	findings caused by the fixes (regression)	701	704
+09-templates.md	Summary	(from script)	705	712
+09-templates.md	T10	Run ledger and audit log	713	755
+09-templates.md	T11	Risk-based test strategy	756	764
+09-templates.md	Risk	score per feature (fill for every module)	765	769
+09-templates.md	Priority	definitions	770	777
+09-templates.md	Depth	per priority	778	785
+09-templates.md	Always-planned	cross-cutting types (coverage matrix rows; fill for every module with data, lists or network calls)	786	790
+09-templates.md	Not	in scope (and who decided)	791	794
+09-templates.md	Estimate	(printed at G1)	795	797
+09-templates.md	Exit	rule	798	805
+09-templates.md	T12	Environment classification record	806	824
+09-templates.md	1	Environment classification	825	830
+09-templates.md	2	Quotes that changed a class	831	833
+09-templates.md	3	Go-ahead list (outward or irreversible actions the owner named)	834	838
+09-templates.md	4	Fence list (must never be called)	839	841
+09-templates.md	5	Allowed writes (E2 only; E1 uses tagged writes with an undo; E3 has none)	842	846
+09-templates.md	6	Rate limits and load	847	850
+09-templates.md	7	Downloads and installs approved (name, source, size, hash)	851	855
+09-templates.md	8	Offensive or AI red-team testing approval	856	858
+09-templates.md	9	Credentials and secrets	859	861
+09-templates.md	10	Sign-off	862	867
+09-templates.md	Scripts	that use these formats	868	881
 10-market-profiles.md	1	How to use this file	24	34
 10-market-profiles.md	2	China (mainland)	35	113
 10-market-profiles.md	3	Mongolia	114	174
@@ -267,10 +268,21 @@ file	section	title	start	end
 10-market-profiles.md	10	Cross-market formatting cheat sheet	451	466
 10-market-profiles.md	11	Cross-market test checklist and report wording	467	483
 10-market-profiles.md	12	Unverified-item register	484	503
-11-input-modes.md	1	Detect the inputs	14	16
-11-input-modes.md	2	What runs with which input	17	29
-11-input-modes.md	3	Black-box substitutes for code-based checks	30	42
-11-input-modes.md	4	The never-stuck rule	43	48
-11-input-modes.md	5	URL-only specifics	49	55
-11-input-modes.md	6	Verdict and report when inputs are missing	56	61
-11-input-modes.md	7	If an input arrives later	62	64
+11-input-modes.md	1	Detect the inputs	15	17
+11-input-modes.md	2	What runs with which input	18	30
+11-input-modes.md	3	Black-box substitutes for code-based checks	31	43
+11-input-modes.md	4	The never-stuck rule	44	49
+11-input-modes.md	5	URL-only specifics	50	56
+11-input-modes.md	6	Verdict and report when inputs are missing	57	62
+11-input-modes.md	7	If an input arrives later	63	65
+11-input-modes.md	8	Business flows with missing inputs (v2.10)	66	79
+12-flow-based-case-design.md	1	Why screen-by-screen cases fail	17	22
+12-flow-based-case-design.md	2	Step 0: the flow map (mandatory, before any case)	23	44
+12-flow-based-case-design.md	3	Finding the hidden rules when there is no PRD	45	56
+12-flow-based-case-design.md	4	Turning flows into cases (six techniques, in this order)	57	76
+12-flow-based-case-design.md	5	Money cases: oracle, assumptions, invariants	77	94
+12-flow-based-case-design.md	6	Case library (adapt names, numbers and roles; delete nothing silently)	95	152
+12-flow-based-case-design.md	7	Writes: write the case anyway, then run it or plan it	153	161
+12-flow-based-case-design.md	8	Lint rules (what `scripts/check_cases.py` checks)	162	177
+12-flow-based-case-design.md	9	Lead self-review questions (answer all, in `qa/case-review.md`, before cases are accepted)	178	191
+12-flow-based-case-design.md	10	Sources (checked at the time of writing; thresholds and examples here are defaults, not law)	192	201

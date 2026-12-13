@@ -427,7 +427,7 @@ INPUTS: code <path or none>, URL <or none>, PRD <path or none>, user's go-ahead 
 ORDER OF WORK (do not skip, do not reorder):
 1. Classify the environment (T12) and write qa/APPROVAL.md. Unknown = E3. Probe reachability from the machine that will run the tests. Record build/commit. If the target is production-only and a local build is feasible, plan E0 for risky tests (SKILL.md rule 13).
 2. Readiness checklist (SKILL.md 1b). Missing inputs: list them in ONE short message (6 lines max) with the default you will use, then continue. Never block on a missing PRD: reconstruct requirements and label them "reconstructed".
-3. Inventory and cases (T8): qa/inventory.csv, qa/requirements.csv, qa/cases.csv. Run `scripts/check_cases.py` and fix coverage gaps before testing. Oracle precedence when sources conflict: user's latest chat statement > signed-off PRD > ticket spec > live behaviour (as evidence of intent, not truth) > design file > code. Conflicts become D-numbered decisions with the default you use.
+3. Flow map first (`references/12-flow-based-case-design.md`): qa/flows.csv and qa/flows.md (actors, state machines, money flow with a worked example, cross-role matrix, assumption register). Then inventory and cases (T8): qa/inventory.csv, qa/requirements.csv, qa/cases.csv. Cases follow flows: e2e per flow, one case per state transition, decision-table rows, boundaries, cross-role cases, numbers on every money case; write cases that need writes anyway (env_need) and answer the 12 self-review questions in qa/case-review.md. Run `scripts/check_cases.py --flows qa/flows.csv --strict-lint` and fix coverage gaps before testing. Oracle precedence when sources conflict: user's latest chat statement > signed-off PRD > ticket spec > live behaviour (as evidence of intent, not truth) > design file > code. Conflicts become D-numbered decisions with the default you use.
 4. Strategy (T11): assign P0 to P3, depth per priority, and a one-page plan with the estimate "N cases, about P packets, about S sessions, P0 first (n0 cases)". Gate G1: show the user the counts, the cost estimate and the safety class. Do not block waiting: if no answer in the same turn, continue with the safe subset.
 5. Packets (T3): at most max_cases_per_packet cases each; P0 first. One account per tester per role; accounts needed = parallel testers x roles; if fewer accounts, lower parallelism, never share. Do the logins once per role yourself and pass tokens by variable name.
 6. Dispatch: spawn sub-agents with the Agent/Task tool if you have it, giving each ONLY the T5 prompt with placeholders filled plus the packet path. Testers use the smallest model tier that can drive the tool; the verifier the strongest. If you have no way to spawn agents, run each packet yourself in order, in a fresh context per packet, writing the same files. Default 2 parallel testers, never more than 5 browser-driving agents.
@@ -614,9 +614,28 @@ The random picks come from `scripts/build_report_skeleton.py` (`spot_check` bloc
 
 `req_id, requirement, source (PRD section | chat date | reconstructed), priority (P0-P3), module`
 
+A requirement is a business capability a person could demand ("a client pays and the provider receives the amount minus the commission"), not a screen, route or button. Requirements like "Behaviour of area X" or "Route behaviour" are lint failures of the case set, because they make coverage numbers meaningless.
+
 `qa/cases.csv` (one row per case, one oracle per case):
 
-`case_id, module, sub_module, role, title, preconditions, steps, test_data, expected, priority (P0-P3), type_no, req_ref, inv_ref, status, actual, defect_id, tester, date, build, code_review_note`
+`case_id, module, sub_module, role, title, preconditions, steps, test_data, expected, priority (P0-P3), type_no, req_ref, inv_ref, status, actual, defect_id, tester, date, build, code_review_note, flow_ref, case_kind, transition, env_need, blocked_reason, unblock_ask, assumption`
+
+Field rules (v2.10, method in `12-flow-based-case-design.md`):
+| Field | Rule |
+|---|---|
+| `title` | One sentence naming the situation and the rule. Never equal to `steps`. |
+| `preconditions` | Accounts (by role and tag), entity and its state, balances, clock or date, environment. Required for P0/P1. |
+| `steps` | Numbered, exact clicks and values, 3 to 12 steps, across roles where the flow does (`Client: ... / Provider: ...`). |
+| `test_data` | Exact values, not "valid data": names, ids, amounts, hours, dates, percent, card or sandbox method. Money cases show the arithmetic once (`2 h x 40.00 = 80.00`). Required for P0/P1. |
+| `expected` | Observable and exact: a status word in each role's list, an amount with two decimals, a percent, a count, a quoted message, an HTTP code, a history line with sign. Money cases: price, tax, total, commission, provider share, refund, fee, balance as numbers. No "works", "meets the standard", "as the product rules say". |
+| `flow_ref` | `flow_id` from `qa/flows.csv` (several with `;`). Every case names its flow. |
+| `case_kind` | `e2e` (whole journey across roles), `transition` (one valid state change), `negative` (forbidden or invalid), `decision` (one row of a decision table), `boundary`, `crossrole`, `money` (amount check), `recon` (ledger invariant), `notification`, `state_view`, `ui`. |
+| `transition` | `from>to` when the case tests one state change or its refusal. Matches a token in the flow's `transitions`. |
+| `env_need` | `none`, `two_accounts`, `writes`, `test_payment_mode`, `admin_access`, `clock`, `owner_rule`, `real_bank`. Never a reason to leave a case out. |
+| `blocked_reason` / `unblock_ask` | Required together when `status=blocked`: a reason code (`needs_creds`, `needs_go_ahead`, `needs_backend`, `needs_device`, `needs_code`, `needs_build`, `needs_url`, `needs_prd`, `env_fault`, `time_gated`, `other`) and the exact thing the owner must give. |
+| `assumption` | Ids from the assumption register (`A-01;A-04`) when the expected value rests on a rule nobody confirmed. |
+
+`qa/flows.csv`: `flow_id, name, kind (journey|state_machine|money|cross_role|permission), priority, actors, states, transitions (from>to;from>to;!invalid>move), money (yes|no), needs_write (yes|no), assumptions, source (PRD|observed|reconstructed|owner)`. A second cases file (for example `qa/cases_flow_new.csv`) may be passed as a second `--cases` to `check_cases.py`.
 
 `code_review_note` is a separate column and never feeds `status` (a code reading must never overwrite a live result).
 
@@ -647,7 +666,7 @@ Generated cases need one oracle each and no near-duplicates (`check_cases.py` ha
 
 ### Completeness gate (run `scripts/check_cases.py` before any testing starts)
 
-1. Every `inv_id` has at least one case. 2. Every `req_id` has at least one case. 3. Every case has an `inv_ref` or a `req_ref`. 4. Case lint: duplicate hash, missing expected, vague oracle words ("works", "ok", "correctly", "as expected" with nothing else), P0 case without a negative sibling. 5. Report effective cases (after lint) next to raw cases. 6. Blocked share above 25 percent is a warning (Blocked must not be used to reach coverage). Show the owner the counts, not the rows. If the user lists features in chat, map each to R-ids and say "covered by N cases" or "missing", then fix before running.
+1. Every `inv_id` has at least one case. 2. Every `req_id` has at least one case. 3. Every case has an `inv_ref` or a `req_ref`. 4. Case lint: duplicate hash, missing expected, vague oracle words ("works", "ok", "correctly", "as expected" with nothing else), P0 case without a negative sibling. Flow lint (`--flows qa/flows.csv`): every P0/P1 flow has an e2e case, every transition has a case, money cases carry numbers, title is not equal to steps, expected is observable, blocked cases carry a reason and an ask. 5. Report effective cases (after lint) next to raw cases. 6. Blocked share above 25 percent is a warning (Blocked must not be used to reach coverage). Show the owner the counts, not the rows. If the user lists features in chat, map each to R-ids and say "covered by N cases" or "missing", then fix before running.
 
 ### Traceability table (requirement to case to defect)
 

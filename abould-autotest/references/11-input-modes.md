@@ -10,6 +10,7 @@ Use at intake and whenever an input turns out to be missing. Goal: run everythin
 5. URL-only specifics
 6. Verdict and report when inputs are missing
 7. If an input arrives later
+8. Business flows with missing inputs
 
 ## 1. Detect the inputs
 At intake write `inputs:` in `qa/project.yaml` (each `yes`, `no` or `unknown`): `url`, `code`, `mobile_build`, `prd`, `test_accounts`, `backend_access` (database, cloud console), `ci`, `devices`. Treat `unknown` as `no` for planning. Do not ask the owner for a missing input before starting. Put it on the "missing" list of the intake message (SKILL.md section 1) and carry on with the rest.
@@ -25,7 +26,7 @@ Type numbers refer to `00-testing-types-index.md`. Safety rules of SKILL.md sect
 | **Mobile build only** | Mobile types 74-91 on an emulator, package checks, 32 static on the package, black-box API from the app's traffic | Server-side code types (`needs_code`) |
 | **No test accounts** | Visitor flows, public pages, sign-up and forgot-password forms (no submit on E3), role-less security checks | Logged-in flows, roles, tenant isolation (`needs_creds`), listed per role |
 | **No database or console access** | API-visible integrity, constraints through the API, pagination and cache behaviour through responses | Schema, migrations, indexes, backups (`needs_backend`) |
-| **No PRD** | Reconstruct rules from the live app and label them "reconstructed" | Nothing is skipped; findings that depend on intent become D-numbered decisions |
+| **No PRD** | Reconstruct rules from the live app and label them "reconstructed"; write `qa/flows.csv` and `qa/flows.md` (flow map) from tabs, buttons, money screens, empty states, legal copy and network fields (12 section 3) and put every guessed rule in the assumption register | Nothing is skipped; findings that depend on intent become D-numbered decisions |
 
 ## 3. Black-box substitutes for code-based checks
 Use these instead of skipping when a URL exists (all are read-only and in the target's own scope):
@@ -61,3 +62,17 @@ Use these instead of skipping when a URL exists (all are read-only and in the ta
 
 ## 7. If an input arrives later
 When code, accounts, a build or a PRD arrives mid-run or between runs, add packets for the skipped types (mode: resume, SKILL.md 1c), re-plan only those rows, and update the verdict. Do not redo finished work.
+
+## 8. Business flows with missing inputs (v2.10)
+A missing input never removes a business flow from the case set; it changes `env_need` and `status` only.
+| Missing | What still happens | Case marking |
+|---|---|---|
+| No PRD | Flow map reconstructed from the live app; rules in the assumption register; owner questions on the sheet (commission, refund destination, cancellation windows, payout minimum) | Expected values carry `assumption` ids; a changed answer edits numbers, not structure |
+| No second account | Cases for the other side are still written (provider accepts, client sees) | `env_need=two_accounts`, `blocked`, `needs_creds`, `unblock_ask` = the second guided sign-in (batched at intake) |
+| No payment test mode or sandbox | Pay, decline, 3DS, refund, dispute, payout, wallet cases are written with numbers; only the payment step is parked | `env_need=test_payment_mode`, `needs_go_ahead`, ask = "gateway in test mode plus the test method"; every non-payment step of the flow still runs (booking, accept, chat, cancel before payment) |
+| Owner-only bank step (payout set-up) | Withdrawal cases written; balance and Withdraw-disabled rules still checked | `env_need=real_bank`, `needs_go_ahead` with ask kind `bank_or_id` |
+| No admin access | Dispute resolution, verification approval, rate change cases written | `env_need=admin_access`, `needs_creds`, ask = admin sign-in or an approval by the owner |
+| No clock control | Window and expiry cases written with the boundary times | `env_need=clock`, `time_gated`, retest scheduled; test what a date picker allows (booking more than 24 h ahead) now |
+| URL only on E3 (read only) | Write cases written and marked; read-only checks of the same flow run (price display, tabs, empty states, disabled buttons) | `env_need=writes`, `needs_go_ahead`; the owner can promote the environment (1a) to run them |
+| Own tagged accounts on a confirmed test server (E1) | Create service, book, accept, chat, cancel, review between your own accounts RUN; they are not parked on the owner | Run them with tags and cleanup (SKILL.md 0 rules 9 and 16) |
+The report's "Major flow coverage" table shows every flow with run and planned-blocked counts; the verdict says "Not assessed: <flow>" for a flow with no run case.
