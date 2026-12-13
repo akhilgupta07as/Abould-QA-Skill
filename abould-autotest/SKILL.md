@@ -1,10 +1,10 @@
 ---
 name: "abould-autotest"
-version: "2.6"
+version: "2.7"
 description: "Autonomous QA for apps, websites and backends: test my app, find bugs, write test cases, QA this site, security test, API test, performance test, mobile or accessibility check, retest fixes, regression after a commit, release check. Give a repo, a live URL or a PRD; any one is enough, and missing inputs (no code, no accounts, no build) are skipped without getting stuck. A lead agent plans by risk, runs verified tests under strict safety rules and delivers an Abould branded PDF with a one-page owner decision sheet. Not for building features."
 ---
 
-# Abould AutoTest (v2.6)
+# Abould AutoTest (v2.7)
 
 End-to-end testing with little prompting. The user gives any of: **code** (folder/repo), **URL**, **PRD/requirements**. One input is enough; more gives deeper coverage. Infer, assume, record assumptions, keep going until the exit criteria in section 10 hold.
 
@@ -296,6 +296,6 @@ Not covered by agents: real-device battery and OEM quirks (unless a device exist
 
 ## 12. Project notes and learning loop
 
-Client-specific notes (Gazar for the Mongolia project, and Vatan) are not loaded here. Read `references/projects/<name>.md` only when `qa/project.yaml` names that project, so a new client is not primed with other clients' bug lists. General lessons: production-only apps need a local variant (A1); auth rate limits are shared by all agents; dev, simulate and reset endpoints change shared state; check which backend a build uses first; UI success is not server success; test data left behind must be listed.
+Client-specific notes (Gazar for the Mongolia project, and Vatan) are not loaded here. Read `references/projects/<name>.md` only when `qa/project.yaml` names that project, so a new client is not primed with other clients' bug lists. General lessons: production-only apps need a local variant (A1); auth rate limits are shared by all agents; dev, simulate and reset endpoints change shared state; check which backend a build uses first; UI success is not server success; test data left behind must be listed. Netly lessons (part F of `references/08-run-lessons-and-patterns.md`): keep working until the gate is DONE or OWNER_ONLY, record only what you observed, keep timestamps real, count image alt text as a name, treat hidden-frame chaos results as artifacts, and press the button before claiming no message.
 
 After each run write a retro (what failed, new bug classes, new fences, cost per case). Promote only generalised lessons to `references/08-run-lessons-and-patterns.md`; keep client detail in the project file; prune what no longer applies.
