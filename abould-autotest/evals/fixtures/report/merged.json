@@ -1,0 +1,801 @@
+{
+  "merged_by": "merge_findings.py",
+  "totals": {
+    "records_in": 28,
+    "findings": 8,
+    "results": 20,
+    "duplicates_merged": 0,
+    "conflicts": 0,
+    "input_errors": 0,
+    "findings_by_status": {
+      "confirmed": 8
+    },
+    "confirmed_by_severity": {
+      "critical": 2,
+      "high": 3,
+      "medium": 3,
+      "low": 0
+    },
+    "findings_by_classification": {
+      "product_defect": 8
+    },
+    "findings_by_retest_status": {
+      "not_retested": 8
+    },
+    "confirmed_by_area": {
+      "authorization": 3,
+      "business logic": 3,
+      "secrets": 1,
+      "authentication": 1
+    },
+    "results_by_status": {
+      "pass": 7,
+      "fail": 10,
+      "blocked": 2,
+      "not_run": 1
+    }
+  },
+  "findings": [
+    {
+      "id": "F-AUTH-001",
+      "run_id": "QA-20261213-01",
+      "title": "Admin user list is readable without signing in",
+      "severity": "critical",
+      "status": "confirmed",
+      "classification": "product_defect",
+      "type": "security",
+      "area": "authorization",
+      "role": "visitor",
+      "env_class": "E1",
+      "where": {
+        "endpoint": "GET /api/admin/users"
+      },
+      "steps": [
+        "Do not sign in.",
+        "GET /api/admin/users"
+      ],
+      "expected": "401 or 403 for anyone who is not a signed-in admin",
+      "actual": "200 with every user's name and email, no token needed",
+      "simple_explanation": "Anyone can open the admin user list without logging in. We did it with no password and got every user's name and email. Why it matters: Anyone on the internet can download your customer list. What to fix: Add a login check and an admin check on this address.",
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/images/BUG-01-screenshot.png"
+        },
+        {
+          "kind": "video",
+          "path": "evidence/videos/BUG-01-recording.mp4"
+        }
+      ],
+      "repro": {
+        "attempts": 5,
+        "passes": 5,
+        "intermittent": false
+      },
+      "build": {
+        "version": "1.0.0",
+        "commit": "3f9a2c1"
+      },
+      "fix": "Add a login check and an admin check on this address.",
+      "effort": "S",
+      "impact": "Anyone on the internet can download your customer list.",
+      "dedupe_key": "demo-BUG-01",
+      "retest_status": "not_retested",
+      "ts": "2026-12-13T12:00:00Z",
+      "verification": "verifier reproduced",
+      "_source": "findings-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "id": "F-AUTH-002",
+      "run_id": "QA-20261213-01",
+      "title": "A normal user can make themselves admin",
+      "severity": "critical",
+      "status": "confirmed",
+      "classification": "product_defect",
+      "type": "security",
+      "area": "authorization",
+      "role": "customer",
+      "env_class": "E1",
+      "where": {
+        "endpoint": "POST /api/profile"
+      },
+      "steps": [
+        "Sign in as alice.",
+        "POST /api/profile {\"role\":\"admin\"}.",
+        "Call an admin route"
+      ],
+      "expected": "Role field ignored; only name and email can change",
+      "actual": "Response shows role admin and the new token works on admin routes",
+      "simple_explanation": "Alice is a normal customer. She sent a request saying her role is admin, and the app believed her. Why it matters: One user can take full control of the admin panel. What to fix: Let this request change only name and email. Ignore every other field.",
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/images/BUG-01-screenshot.png"
+        },
+        {
+          "kind": "video",
+          "path": "evidence/videos/BUG-02-recording.mp4"
+        }
+      ],
+      "repro": {
+        "attempts": 3,
+        "passes": 3,
+        "intermittent": false
+      },
+      "build": {
+        "version": "1.0.0",
+        "commit": "3f9a2c1"
+      },
+      "fix": "Let this request change only name and email. Ignore every other field.",
+      "effort": "S",
+      "impact": "One user can take full control of the admin panel.",
+      "dedupe_key": "demo-BUG-02",
+      "retest_status": "not_retested",
+      "ts": "2026-12-13T12:00:00Z",
+      "verification": "verifier reproduced",
+      "_source": "findings-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "id": "F-AUTH-003",
+      "run_id": "QA-20261213-01",
+      "title": "Any user can read another user's order",
+      "severity": "high",
+      "status": "confirmed",
+      "classification": "product_defect",
+      "type": "security",
+      "area": "authorization",
+      "role": "customer",
+      "env_class": "E1",
+      "where": {
+        "endpoint": "GET /api/orders/2"
+      },
+      "steps": [
+        "Sign in as alice.",
+        "GET /api/orders/2 (bob's order)"
+      ],
+      "expected": "403 or 404, because alice does not own order 2",
+      "actual": "200 with bob's order, items and delivery address",
+      "simple_explanation": "Alice asked for order 2. It belongs to Bob, but the app showed it with his address. Why it matters: Customers can see each other's private orders and addresses. What to fix: Before showing an order, check that it belongs to the person asking.",
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/images/BUG-01-screenshot.png"
+        },
+        {
+          "kind": "video",
+          "path": "evidence/videos/BUG-03-recording.mp4"
+        }
+      ],
+      "repro": {
+        "attempts": 5,
+        "passes": 5,
+        "intermittent": false
+      },
+      "build": {
+        "version": "1.0.0",
+        "commit": "3f9a2c1"
+      },
+      "fix": "Before showing an order, check that it belongs to the person asking.",
+      "effort": "S",
+      "impact": "Customers can see each other's private orders and addresses.",
+      "dedupe_key": "demo-BUG-03",
+      "retest_status": "not_retested",
+      "ts": "2026-12-13T12:00:00Z",
+      "verification": "verifier reproduced",
+      "_source": "findings-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "id": "F-BIZ-004",
+      "run_id": "QA-20261213-01",
+      "title": "Coupon can be used more times than its limit",
+      "severity": "high",
+      "status": "confirmed",
+      "classification": "product_defect",
+      "type": "reliability",
+      "area": "business logic",
+      "role": "customer",
+      "env_class": "E1",
+      "where": {
+        "endpoint": "POST /api/coupons/redeem"
+      },
+      "steps": [
+        "Coupon with 5 uses.",
+        "Send 12 redeem calls at once (12 of 12 accepted in the captured run)"
+      ],
+      "expected": "Exactly 5 accepted, the rest refused",
+      "actual": "12 of 12 redeem requests accepted",
+      "simple_explanation": "The coupon allows 5 uses. We sent 12 requests at the same moment and all 12 were accepted. Why it matters: The company loses money and the coupon count goes wrong. What to fix: Make the check and the count update one single step, so two requests cannot pass together.",
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/images/BUG-01-screenshot.png"
+        },
+        {
+          "kind": "video",
+          "path": "evidence/videos/BUG-04-recording.mp4"
+        }
+      ],
+      "repro": {
+        "attempts": 5,
+        "passes": 5,
+        "intermittent": false
+      },
+      "build": {
+        "version": "1.0.0",
+        "commit": "3f9a2c1"
+      },
+      "fix": "Make the check and the count update one single step, so two requests cannot pass together.",
+      "effort": "S",
+      "impact": "The company loses money and the coupon count goes wrong.",
+      "dedupe_key": "demo-BUG-04",
+      "retest_status": "not_retested",
+      "ts": "2026-12-13T12:00:00Z",
+      "verification": "verifier reproduced",
+      "_source": "findings-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "id": "F-SEC-005",
+      "run_id": "QA-20261213-01",
+      "title": "Token signing secret is in the source code",
+      "severity": "high",
+      "status": "confirmed",
+      "classification": "product_defect",
+      "type": "security",
+      "area": "secrets",
+      "role": "visitor",
+      "env_class": "E1",
+      "where": {
+        "file": "app.py",
+        "line": 13
+      },
+      "steps": [
+        "Search code for JWT_SECRET.",
+        "Forge a token.",
+        "Call POST /api/profile with it"
+      ],
+      "expected": "Secret comes from the environment, not the source",
+      "actual": "Fixed string in app.py; a token signed with it was accepted",
+      "simple_explanation": "The secret key that protects every login is written inside the code. We used it to make a fake admin login and the app accepted it. Why it matters: Anyone who can see the code can log in as any user. What to fix: Move the key out of the code, create a new one, and stop using the old one.",
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/images/BUG-01-screenshot.png"
+        },
+        {
+          "kind": "video",
+          "path": "evidence/videos/BUG-05-recording.mp4"
+        }
+      ],
+      "repro": {
+        "attempts": 2,
+        "passes": 2,
+        "intermittent": false
+      },
+      "build": {
+        "version": "1.0.0",
+        "commit": "3f9a2c1"
+      },
+      "fix": "Move the key out of the code, create a new one, and stop using the old one.",
+      "effort": "S",
+      "impact": "Anyone who can see the code can log in as any user.",
+      "dedupe_key": "demo-BUG-05",
+      "retest_status": "not_retested",
+      "ts": "2026-12-13T12:00:00Z",
+      "verification": "verifier reproduced",
+      "_source": "findings-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "id": "F-BIZ-006",
+      "run_id": "QA-20261213-01",
+      "title": "Server error shows stack trace and file path",
+      "severity": "medium",
+      "status": "confirmed",
+      "classification": "product_defect",
+      "type": "security",
+      "area": "business logic",
+      "role": "customer",
+      "env_class": "E1",
+      "where": {
+        "endpoint": "POST /api/orders"
+      },
+      "steps": [
+        "POST /api/orders with {}"
+      ],
+      "expected": "Short generic error, details only in server logs",
+      "actual": "500 with a stack trace and a server file path",
+      "simple_explanation": "We sent an empty order. Instead of a short error, the app printed its internal code trace and a file path. Why it matters: Gives attackers a map of how the server is built. What to fix: Show a short, plain error to the user and keep the details in the server log.",
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/images/BUG-01-screenshot.png"
+        },
+        {
+          "kind": "video",
+          "path": "evidence/videos/BUG-06-recording.mp4"
+        }
+      ],
+      "repro": {
+        "attempts": 3,
+        "passes": 3,
+        "intermittent": false
+      },
+      "build": {
+        "version": "1.0.0",
+        "commit": "3f9a2c1"
+      },
+      "fix": "Show a short, plain error to the user and keep the details in the server log.",
+      "effort": "S",
+      "impact": "Gives attackers a map of how the server is built.",
+      "dedupe_key": "demo-BUG-06",
+      "retest_status": "not_retested",
+      "ts": "2026-12-13T12:00:00Z",
+      "verification": "verifier reproduced",
+      "_source": "findings-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "id": "F-BIZ-007",
+      "run_id": "QA-20261213-01",
+      "title": "Negative quantity gives a negative total",
+      "severity": "medium",
+      "status": "confirmed",
+      "classification": "product_defect",
+      "type": "functional",
+      "area": "business logic",
+      "role": "customer",
+      "env_class": "E1",
+      "where": {
+        "endpoint": "POST /api/orders"
+      },
+      "steps": [
+        "POST /api/orders with qty -5"
+      ],
+      "expected": "400 with a clear message",
+      "actual": "201 created, total -50.0",
+      "simple_explanation": "We ordered minus 5 items. The app created the order with a total of minus 50. Why it matters: Wrong totals and a way to abuse refunds. What to fix: The server must accept only whole numbers from 1 up to a sensible limit.",
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/images/BUG-01-screenshot.png"
+        },
+        {
+          "kind": "video",
+          "path": "evidence/videos/BUG-07-recording.mp4"
+        }
+      ],
+      "repro": {
+        "attempts": 3,
+        "passes": 3,
+        "intermittent": false
+      },
+      "build": {
+        "version": "1.0.0",
+        "commit": "3f9a2c1"
+      },
+      "fix": "The server must accept only whole numbers from 1 up to a sensible limit.",
+      "effort": "S",
+      "impact": "Wrong totals and a way to abuse refunds.",
+      "dedupe_key": "demo-BUG-07",
+      "retest_status": "not_retested",
+      "ts": "2026-12-13T12:00:00Z",
+      "verification": "verifier reproduced",
+      "_source": "findings-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "id": "F-AUTH-008",
+      "run_id": "QA-20261213-01",
+      "title": "No limit on wrong password attempts",
+      "severity": "medium",
+      "status": "confirmed",
+      "classification": "product_defect",
+      "type": "security",
+      "area": "authentication",
+      "role": "visitor",
+      "env_class": "E1",
+      "where": {
+        "endpoint": "POST /api/login"
+      },
+      "steps": [
+        "Send 30 wrong passwords for one account"
+      ],
+      "expected": "429 or a temporary lockout after a few tries",
+      "actual": "All 30 attempts answered 401, no delay, no lockout",
+      "simple_explanation": "We tried 30 wrong passwords in a row. Every try got the same answer and nothing slowed us down. Why it matters: Someone can try thousands of passwords until one works. What to fix: Slow down or lock the account after a few wrong tries.",
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/images/BUG-01-screenshot.png"
+        },
+        {
+          "kind": "video",
+          "path": "evidence/videos/BUG-08-recording.mp4"
+        }
+      ],
+      "repro": {
+        "attempts": 3,
+        "passes": 3,
+        "intermittent": false
+      },
+      "build": {
+        "version": "1.0.0",
+        "commit": "3f9a2c1"
+      },
+      "fix": "Slow down or lock the account after a few wrong tries.",
+      "effort": "S",
+      "impact": "Someone can try thousands of passwords until one works.",
+      "dedupe_key": "demo-BUG-08",
+      "retest_status": "not_retested",
+      "ts": "2026-12-13T12:00:00Z",
+      "verification": "verifier reproduced",
+      "_source": "findings-P01.json",
+      "_merged_from": 1
+    }
+  ],
+  "results": [
+    {
+      "case_id": "AUT-USR-001",
+      "run_id": "QA-20261213-01",
+      "status": "pass",
+      "actual": "200 and token",
+      "evidence": [
+        {
+          "kind": "response",
+          "path": "evidence/x.txt"
+        }
+      ],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "AUT-USR-002",
+      "run_id": "QA-20261213-01",
+      "status": "pass",
+      "actual": "401",
+      "evidence": [
+        {
+          "kind": "response",
+          "path": "evidence/x.txt"
+        }
+      ],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "AUT-VIS-003",
+      "run_id": "QA-20261213-01",
+      "status": "fail",
+      "actual": "All 30 answered 401, no lockout",
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/images/BUG-01-screenshot.png"
+        }
+      ],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "finding_id": "F-AUTH-008",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "AUT-VIS-004",
+      "run_id": "QA-20261213-01",
+      "status": "fail",
+      "actual": "Forged token accepted",
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/images/BUG-01-screenshot.png"
+        }
+      ],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "finding_id": "F-SEC-005",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "PRO-USR-001",
+      "run_id": "QA-20261213-01",
+      "status": "pass",
+      "actual": "200 saved",
+      "evidence": [
+        {
+          "kind": "response",
+          "path": "evidence/x.txt"
+        }
+      ],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "PRO-USR-002",
+      "run_id": "QA-20261213-01",
+      "status": "fail",
+      "actual": "Role became admin",
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/images/BUG-01-screenshot.png"
+        }
+      ],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "finding_id": "F-AUTH-002",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "ORD-USR-001",
+      "run_id": "QA-20261213-01",
+      "status": "pass",
+      "actual": "201, total 20.0",
+      "evidence": [
+        {
+          "kind": "response",
+          "path": "evidence/x.txt"
+        }
+      ],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "ORD-USR-002",
+      "run_id": "QA-20261213-01",
+      "status": "fail",
+      "actual": "201, total -50.0",
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/images/BUG-01-screenshot.png"
+        }
+      ],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "finding_id": "F-BIZ-007",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "ORD-USR-003",
+      "run_id": "QA-20261213-01",
+      "status": "fail",
+      "actual": "201, total 0",
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/images/BUG-01-screenshot.png"
+        }
+      ],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "finding_id": "F-BIZ-007",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "ORD-USR-004",
+      "run_id": "QA-20261213-01",
+      "status": "fail",
+      "actual": "500 with stack trace",
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/images/BUG-01-screenshot.png"
+        }
+      ],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "finding_id": "F-BIZ-006",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "ORD-USR-005",
+      "run_id": "QA-20261213-01",
+      "status": "pass",
+      "actual": "200",
+      "evidence": [
+        {
+          "kind": "response",
+          "path": "evidence/x.txt"
+        }
+      ],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "ORD-USR-006",
+      "run_id": "QA-20261213-01",
+      "status": "fail",
+      "actual": "200 with bob's order",
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/images/BUG-01-screenshot.png"
+        }
+      ],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "finding_id": "F-AUTH-003",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "COU-USR-001",
+      "run_id": "QA-20261213-01",
+      "status": "pass",
+      "actual": "200, remaining 4",
+      "evidence": [
+        {
+          "kind": "response",
+          "path": "evidence/x.txt"
+        }
+      ],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "COU-USR-002",
+      "run_id": "QA-20261213-01",
+      "status": "fail",
+      "actual": "More than 5 succeeded",
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/images/BUG-01-screenshot.png"
+        }
+      ],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "finding_id": "F-BIZ-004",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "COU-USR-003",
+      "run_id": "QA-20261213-01",
+      "status": "blocked",
+      "actual": "No expired coupon data on staging",
+      "evidence": [],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "blocked_reason": "needs_creds",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "ADM-VIS-001",
+      "run_id": "QA-20261213-01",
+      "status": "fail",
+      "actual": "200 with all users",
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/images/BUG-01-screenshot.png"
+        }
+      ],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "finding_id": "F-AUTH-001",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "ADM-USR-002",
+      "run_id": "QA-20261213-01",
+      "status": "fail",
+      "actual": "200 with all users",
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/images/BUG-01-screenshot.png"
+        }
+      ],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "finding_id": "F-AUTH-001",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "ADM-ADM-003",
+      "run_id": "QA-20261213-01",
+      "status": "pass",
+      "actual": "200",
+      "evidence": [
+        {
+          "kind": "response",
+          "path": "evidence/x.txt"
+        }
+      ],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "PAY-USR-001",
+      "run_id": "QA-20261213-01",
+      "status": "blocked",
+      "actual": "No sandbox keys provided",
+      "evidence": [],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "blocked_reason": "needs_creds",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    },
+    {
+      "case_id": "WEB-USR-001",
+      "run_id": "QA-20261213-01",
+      "status": "not_run",
+      "actual": "as expected",
+      "evidence": [],
+      "packet": "P01",
+      "tester": "tester-1",
+      "ts": "2026-12-13T12:00:00Z",
+      "build": "3f9a2c1",
+      "_source": "results-P01.json",
+      "_merged_from": 1
+    }
+  ],
+  "conflicts": [],
+  "input_errors": []
+}

@@ -156,7 +156,31 @@ if command -v node >/dev/null 2>&1; then
   has "browser guard: only 2 of 7 calls were sent" "SENT=2 LEDGER=7" "$o"
 else echo "SKIP browser guard (node not installed)"; fi
 
+echo "## form_to_project.py"
+o=$($PY $S/form_to_project.py $FX/forms/staging.txt --out $T/p_staging.yaml); chk "form: staging exit" $? 0
+has "form: staging is E1" "Environment class: E1" "$o"; has "form: undo-less action dropped" "without an undo step was dropped" "$o"; has "form: testers capped at 5" "above 5 is not allowed" "$o"
+o=$($PY $S/form_to_project.py $FX/forms/url_only.txt --out $T/p_url.yaml); has "form: url only lists missing code" "no code" "$o"; has "form: unknown env is E3" "Environment class: E3" "$o"
+o=$($PY $S/form_to_project.py $FX/forms/e2_incomplete.txt --out $T/p_e2i.yaml); has "form: incomplete approval falls back to E3" "Treated as E3" "$o"
+o=$($PY $S/form_to_project.py $FX/forms/e2_complete.txt --out $T/p_e2c.yaml); has "form: complete approval gives E2" "Environment class: E2" "$o"; has "form: load ignored outside staging" "LOAD_TEST yes ignored" "$o"
+o=$($PY $S/form_to_project.py $FX/forms/with_password.txt --out $T/p_bad.yaml); rc=$?; chk "form: password refused exit 3" $rc 3; has "form: refusal text" "REFUSED" "$o"
+[ ! -e $T/p_bad.yaml ]; chk "form: nothing written on refusal" $? 0
+o=$($PY $S/qa_http.py --config $T/p_url.yaml POST https://demo.example.test/x --ledger $T/l.jsonl 2>&1); has "form: generated file keeps E3 read only" "needs --read-only" "$o"
+
 echo
+
+echo "## qa_report_pdf.py"
+RF=$FX/report
+if python3 -c "import reportlab" 2>/dev/null; then
+ $PY $S/qa_report_pdf.py --merged $RF/merged.json --data $RF/report_data.json --cases $RF/cases.csv --evidence-root $RF --out $T/r.pdf --xlsx $T/r.xlsx --client Test --product App >/dev/null 2>$T/err.txt; chk "report builds" $? 0
+ [ -s $T/r.pdf ] && chk "pdf not empty" 0 0 || chk "pdf not empty" 1 0
+ t=$(pdftotext $T/r.pdf - 2>/dev/null); has "pdf has verdict" "NOT READY" "$t"; has "pdf has owner sheet" "Owner Decision Sheet" "$t"; has "pdf has simple words" "In simple words" "$t"; has "pdf has limits" "Limits of this report" "$t"
+ $PY $S/qa_report_pdf.py --merged $RF/merged.json --data $RF/report_data.json --evidence-root $RF --out $T/c.pdf --client-safe >/dev/null 2>&1; t=$(pdftotext $T/c.pdf - 2>/dev/null); hasnt "client-safe drops owner sheet" "Owner Decision Sheet" "$t"
+ $PY $S/qa_report_pdf.py --merged $RF/merged.json --data $RF/report_data.json --evidence-root $RF --out $T/s.pdf --strict >/dev/null 2>&1; chk "strict fails on missing evidence" $? 5
+ sed 's/Authorization: Bearer/Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abcdefghijklmnop/;s/Anyone can open/Mail bob.real@gmail.com can open/' $RF/merged.json > $T/leak.json
+ $PY $S/qa_report_pdf.py --merged $T/leak.json --data $RF/report_data.json --evidence-root $RF --out $T/l.pdf >/dev/null 2>&1; chk "scrub blocks leak" $? 4
+ [ ! -e $T/l.pdf ] && chk "no pdf written on scrub block" 0 0 || chk "no pdf written on scrub block" 1 0
+ python3 -c "import openpyxl;wb=openpyxl.load_workbook('$T/r.xlsx');print(','.join(wb.sheetnames))" > $T/sh.txt; has "workbook tabs" "Summary,Bugs,Test Cases" "$(cat $T/sh.txt)"
+else echo "SKIP qa_report_pdf (reportlab missing)"; fi
 echo "TOTAL checks: $n, failed: $fails"
 rm -rf "$T"
 exit $fails

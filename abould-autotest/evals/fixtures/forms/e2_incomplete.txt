@@ -1,0 +1,6 @@
+PROJECT_NAME: Pre-launch app
+PRODUCT_TYPE: web
+URL: https://admin.prelaunch.example.test
+ENVIRONMENT: LIVE_PRE_LAUNCH
+ENVIRONMENT_CONFIRMED_BY: Akhil
+ALLOWED_ACTION: create a tagged test listing | delete it

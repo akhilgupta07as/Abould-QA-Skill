@@ -1,0 +1,11 @@
+PROJECT_NAME: Pre-launch app
+PRODUCT_TYPE: web
+URL: https://admin.prelaunch.example.test
+ENVIRONMENT: LIVE_PRE_LAUNCH
+ENVIRONMENT_CONFIRMED_BY: Akhil
+ALLOWED_ACTION: create a tagged test listing | delete it
+NO_REAL_USERS_CONFIRMED: yes
+OWNER_NAME: Akhil Gupta
+OWNER_APPROVAL_QUOTE: Yes, test the admin, no real users yet
+APPROVAL_DATE: 2026-12-13
+LOAD_TEST: yes

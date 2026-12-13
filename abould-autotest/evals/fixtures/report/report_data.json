@@ -1,0 +1,228 @@
+{
+  "run_ids": [
+    "QA-20261213-01"
+  ],
+  "tiles_open_confirmed": {
+    "critical": 2,
+    "high": 3,
+    "medium": 3,
+    "low": 0
+  },
+  "tiles_all_confirmed": {
+    "critical": 2,
+    "high": 3,
+    "medium": 3,
+    "low": 0
+  },
+  "counts": {
+    "confirmed": 8,
+    "confirmed_open": 8,
+    "inferred": 0,
+    "intermittent": 0,
+    "dropped": 0,
+    "environment_fault": 0,
+    "product_question": 0,
+    "fixed_per_dev": 0,
+    "confirmed_fixed": 0,
+    "reopened": 0
+  },
+  "score": {
+    "value": 35,
+    "grade": "F",
+    "formula": "start 100; minus 20/8/3/1 per open confirmed Critical/High/Medium/Low; per-area cap 40; any Critical caps grade at D",
+    "deduction_by_area_raw": {
+      "authorization": 48,
+      "business logic": 14,
+      "secrets": 8,
+      "authentication": 3
+    },
+    "deduction_by_area_capped": {
+      "authorization": 40,
+      "business logic": 14,
+      "secrets": 8,
+      "authentication": 3
+    },
+    "critical_cap_applied": false
+  },
+  "scorecard_by_type": [
+    {
+      "type": "functional",
+      "status": "Warn",
+      "confirmed_open": {
+        "critical": 0,
+        "high": 0,
+        "medium": 1,
+        "low": 0
+      }
+    },
+    {
+      "type": "reliability",
+      "status": "Fail",
+      "confirmed_open": {
+        "critical": 0,
+        "high": 1,
+        "medium": 0,
+        "low": 0
+      }
+    },
+    {
+      "type": "security",
+      "status": "Fail",
+      "confirmed_open": {
+        "critical": 2,
+        "high": 2,
+        "medium": 2,
+        "low": 0
+      }
+    }
+  ],
+  "open_confirmed_by_area": {
+    "authorization": 3,
+    "business logic": 3,
+    "secrets": 1,
+    "authentication": 1
+  },
+  "verdict": "NOT READY",
+  "verdict_reasons": [
+    "2 open confirmed Critical",
+    "1 open confirmed High in a mandatory area: F-AUTH-003",
+    "6 P0 flow(s) failing"
+  ],
+  "verdict_findings_only": "NOT READY",
+  "coverage": {
+    "p0": {
+      "total": 12,
+      "tested": 12,
+      "failed": 6
+    },
+    "p1": {
+      "total": 7,
+      "tested": 5
+    },
+    "types_run": [
+      "security",
+      "functional",
+      "reliability"
+    ],
+    "not_tested": [
+      "Payment step end to end: no sandbox keys, owner shares payment test keys",
+      "Real devices: out of scope for this run",
+      "Load and stress: needs an approved 15 minute window on staging"
+    ],
+    "skipped": [
+      {
+        "type": "Code quality and static analysis",
+        "reason": "needs_code",
+        "unlocks": "repo access",
+        "who": "developers"
+      },
+      {
+        "type": "Database checks",
+        "reason": "needs_backend",
+        "unlocks": "read access to the test database",
+        "who": "developers"
+      }
+    ],
+    "readiness": [
+      {
+        "item": "Test environment",
+        "status": "Ready",
+        "note": "E1 staging, no real users"
+      },
+      {
+        "item": "Test accounts",
+        "status": "Ready",
+        "note": "alice, bob, admin"
+      },
+      {
+        "item": "Payment test keys",
+        "status": "Missing",
+        "note": "payment flows not tested"
+      }
+    ]
+  },
+  "case_results": {
+    "pass": 7,
+    "fail": 10,
+    "blocked": 2,
+    "not_run": 1
+  },
+  "top_risks": [
+    {
+      "id": "F-AUTH-001",
+      "severity": "critical",
+      "title": "Admin user list is readable without signing in",
+      "fix": "Add a login check and an admin check on this address."
+    },
+    {
+      "id": "F-AUTH-002",
+      "severity": "critical",
+      "title": "A normal user can make themselves admin",
+      "fix": "Let this request change only name and email. Ignore every other field."
+    },
+    {
+      "id": "F-AUTH-003",
+      "severity": "high",
+      "title": "Any user can read another user's order",
+      "fix": "Before showing an order, check that it belongs to the person asking."
+    },
+    {
+      "id": "F-BIZ-004",
+      "severity": "high",
+      "title": "Coupon can be used more times than its limit",
+      "fix": "Make the check and the count update one single step, so two requests cannot pass together."
+    },
+    {
+      "id": "F-SEC-005",
+      "severity": "high",
+      "title": "Token signing secret is in the source code",
+      "fix": "Move the key out of the code, create a new one, and stop using the old one."
+    }
+  ],
+  "owner_sheet_numbers": {
+    "p0_tested_of_total": "12 of 12",
+    "confirmed_by_severity_open": {
+      "critical": 2,
+      "high": 3,
+      "medium": 3,
+      "low": 0
+    },
+    "not_tested_p0": 0,
+    "residual_test_data_rows": 0,
+    "production_contacted": 0,
+    "production_state_changing": 0
+  },
+  "residual_state": [],
+  "production_contacted_rows": [],
+  "merge_conflicts": 0,
+  "spot_check": {
+    "seed": "run id",
+    "findings": [
+      "F-AUTH-001",
+      "F-BIZ-007",
+      "F-BIZ-004",
+      "F-AUTH-008",
+      "F-SEC-005"
+    ],
+    "passes": [
+      "ADM-ADM-003",
+      "ORD-USR-001",
+      "COU-USR-001"
+    ]
+  },
+  "skipped_inputs": [
+    {
+      "type": "Code quality and static analysis",
+      "reason": "needs_code",
+      "unlocks": "repo access",
+      "who": "developers"
+    },
+    {
+      "type": "Database checks",
+      "reason": "needs_backend",
+      "unlocks": "read access to the test database",
+      "who": "developers"
+    }
+  ],
+  "not_assessed_line": "Not assessed: Code quality and static analysis (needs_code); Database checks (needs_backend)"
+}

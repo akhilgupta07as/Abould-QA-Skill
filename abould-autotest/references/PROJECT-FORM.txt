@@ -1,0 +1,59 @@
+# ABOULD QA - PROJECT FORM (fill once per project, about 5 minutes)
+# Save as qa/PROJECT-FORM.txt. Fill in after each colon. Leave a line empty if you do not know: the skill skips what it
+# cannot test and tells you what it needs. Lines starting with # are comments.
+# NEVER write a real password, card number or live key here. Write only WHERE the login is kept
+# (for example: "1Password, item Vatan admin test"). A form containing a password is refused.
+
+# ---------- 1. WHAT ARE WE TESTING? ----------
+PROJECT_NAME:
+CLIENT:
+PRODUCT_TYPE:            # any of: web, android, ios, backend  (comma separated)
+URL:                     # the address to test. Add more lines starting with URL: for admin panel, API, etc.
+REPO_PATH_OR_URL:        # code folder or GitHub repo. Empty = no code, code checks are skipped
+REQUIREMENTS_LINK:       # PRD, Figma or handbook link. Empty = the skill reconstructs the rules
+ANDROID_BUILD:           # APK link or path. Empty = Android tests are skipped
+IOS_BUILD:               # TestFlight or path. Empty = iOS tests are skipped
+
+# ---------- 2. WHICH ENVIRONMENT ARE THE URLS? (pick ONE word) ----------
+# LOCAL            = running on a computer of ours, throwaway data
+# STAGING          = shared test server, no real users
+# LIVE_PRE_LAUNCH  = the real server but not launched, no real users (needs section 4 filled)
+# LIVE_WITH_USERS  = the real server with real users (read-only tests only)
+# NOT_SURE         = treated as LIVE_WITH_USERS (read-only)
+ENVIRONMENT:
+ENVIRONMENT_CONFIRMED_BY:   # your name. Required for STAGING and LIVE_PRE_LAUNCH, otherwise it is treated as LIVE_WITH_USERS
+LIVE_URL_READ_ONLY:         # optional: a real live address that may be looked at but never changed
+
+# ---------- 3. TEST ACCOUNTS (only WHERE they are kept, never the password) ----------
+# One line per role, format:  ACCOUNT: role | where the login is kept | notes
+# Example:  ACCOUNT: customer | 1Password item "Vatan customer test" | one session per account
+ACCOUNT:
+ACCOUNT:
+TEST_OTP:                   # fixed test phone numbers and codes, or "test bypass in staging". Test values only
+PAYMENT_TEST_KEYS:          # where the payment provider TEST keys are kept (never live keys)
+TEST_INBOX:                 # mail catcher or test inbox for OTP and invite emails
+CAPTCHA:                    # off in staging / provider test keys / not applicable
+ROLES_WITHOUT_ACCOUNT:      # roles that exist but have no test account (comma separated)
+
+# ---------- 4. APPROVALS (the OWNER fills this part, in his own words) ----------
+# Without this part the skill only LOOKS and never creates, edits or deletes anything on a live-but-unreleased server.
+# One line per allowed action, format:  ALLOWED_ACTION: what it may do | how to undo it
+# Example:  ALLOWED_ACTION: create a test order named QA-... | delete that order
+ALLOWED_ACTION:
+NEVER_CALL:                 # pages or endpoints it must NEVER touch (reset, seed, cron trigger, send-all). Repeat the line for more
+NEVER_CALL:
+NO_REAL_USERS_CONFIRMED:    # yes or no (owner confirms that this server has no real users)
+OWNER_NAME:
+OWNER_APPROVAL_QUOTE:       # the owner's own words, for example: "Yes, test the live admin, no real users yet"
+APPROVAL_DATE:              # for example 2026-12-13
+LOAD_TEST:                  # no, or yes + time window (staging or local only, never live)
+
+# ---------- 5. BASICS ----------
+MARKETS:                    # countries, comma separated (China, Mongolia, South Africa, UK, India ...)
+LANGUAGES:
+BROWSERS:                   # for example Chrome, Safari, Edge
+ANDROID_MIN:
+KNOWN_PROBLEMS:             # things already known, so they are not reported again. Repeat the line for more
+RUN_MODE:                   # audit (default), retest, regression_on_diff, resume, quick_p0
+USAGE_STOP_PERCENT:         # stop when your AI usage meter reaches this percent (default 80)
+MAX_PARALLEL_TESTERS:       # 1 to 5 (default 2)

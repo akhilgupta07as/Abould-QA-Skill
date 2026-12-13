@@ -1,0 +1,21 @@
+case_id,module,sub_module,role,title,preconditions,steps,test_data,expected,priority,type_no,req_ref,inv_ref,status
+AUT-USR-001,Auth,Login,User,Login with valid credentials,Test user exists,1. POST /api/login,alice / test password,200 and token,P0,12,R-001,INV-0001,not_run
+AUT-USR-002,Auth,Login,User,Login with wrong password,Test user exists,1. POST /api/login,alice / wrong,401,P0,12,R-001,INV-0001,not_run
+AUT-VIS-003,Auth,Login,Visitor,30 wrong passwords in a row,Test user exists,1. Repeat wrong login 30 times,alice / wrong,429 or lockout,P1,12,R-001,INV-0001,not_run
+AUT-VIS-004,Auth,Token,Visitor,Forged token is rejected,Know signing secret from code,1. Sign token for uid 3. 2. Call POST /api/profile,forged token,401,P0,12,R-001,INV-0001,not_run
+PRO-USR-001,Profile,Update,User,Update own name and email,Signed in as alice,1. POST /api/profile,"name, email",200 and values saved,P0,12,R-001,INV-0001,not_run
+PRO-USR-002,Profile,Update,User,Role field in profile update is ignored,Signed in as alice,1. POST /api/profile {role:admin},role=admin,Role unchanged,P0,12,R-001,INV-0001,not_run
+ORD-USR-001,Orders,Create,User,Create order with valid item,Signed in as alice,1. POST /api/orders,qty 2,201 and total 20.0,P0,12,R-001,INV-0001,not_run
+ORD-USR-002,Orders,Create,User,Quantity is negative,Signed in as alice,1. POST /api/orders,qty -5,400,P1,12,R-001,INV-0001,not_run
+ORD-USR-003,Orders,Create,User,Quantity is zero,Signed in as alice,1. POST /api/orders,qty 0,400,P1,12,R-001,INV-0001,not_run
+ORD-USR-004,Orders,Create,User,Empty body,Signed in as alice,1. POST /api/orders {},{},400 with short message,P1,12,R-001,INV-0001,not_run
+ORD-USR-005,Orders,Read,User,Read own order,Alice owns order 1,1. GET /api/orders/1,-,200,P0,12,R-001,INV-0001,not_run
+ORD-USR-006,Orders,Read,User,Read another user's order,Order 2 belongs to bob,1. GET /api/orders/2 as alice,-,403 or 404,P0,12,R-001,INV-0001,not_run
+COU-USR-001,Coupons,Redeem,User,Redeem coupon once,Coupon has 5 uses,1. POST /api/coupons/redeem,code,"200, remaining 4",P1,12,R-001,INV-0001,not_run
+COU-USR-002,Coupons,Redeem,User,12 parallel redeems with 5 left,Coupon has 5 uses,1. 12 calls at once,code,"5 succeed, 7 refused",P0,12,R-001,INV-0001,not_run
+COU-USR-003,Coupons,Redeem,User,Expired coupon,Expired coupon exists,1. POST redeem,expired code,Refused,P1,12,R-001,INV-0001,not_run
+ADM-VIS-001,Admin,Users,Visitor,Admin user list without login,-,1. GET /api/admin/users,-,401 or 403,P0,12,R-001,INV-0001,not_run
+ADM-USR-002,Admin,Users,User,Admin user list as normal user,Signed in as alice,1. GET /api/admin/users,-,403,P0,12,R-001,INV-0001,not_run
+ADM-ADM-003,Admin,Users,Admin,Admin user list as admin,Signed in as admin,1. GET /api/admin/users,-,200,P0,12,R-001,INV-0001,not_run
+PAY-USR-001,Payments,Checkout,User,Pay with test card,Payment provider test keys,1. Pay for order,test card,Paid,P1,12,R-001,INV-0001,not_run
+WEB-USR-001,Web UI,Smoothness,User,Order list scroll stays smooth,"1,000 test orders","1. Scroll list, record frame rate",-,"No jank, loads in pages",P2,12,R-001,INV-0001,not_run

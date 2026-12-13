@@ -47,3 +47,10 @@ rate_limits:
 - `qa_http.py` guards only the traffic that goes through it. Browser traffic goes through `qa_browser_guard.js` (`qaFetch` helper with the same policy, ledger rows in `window.__qaLedger`, plus a Playwright `qaRouteGuard`). Cases that cannot use either are marked blocked, reason `needs_guard`.
 - `scrub.py` is pattern-based: it will miss secrets with no recognisable shape and no secret-like key. It is a gate, not proof; keep reviewing evidence by eye.
 - Phone and card detection can over-mask long digit strings. Over-masking is accepted; under-masking is not.
+
+
+## form_to_project.py
+Converts the one-page project form (`references/PROJECT-FORM.txt`) to `qa/project.yaml`. Exit 0 ok, 1 blocking problems, 2 unreadable, 3 secret refused.
+
+## qa_report_pdf.py
+Builds the fixed-layout Abould PDF and optional xlsx workbook from `merged.json` and `report_data.json`. Needs reportlab (workbook: openpyxl, Pillow). Exit 4 scrub hit, 5 missing evidence (strict), 6 undrawable characters (strict).

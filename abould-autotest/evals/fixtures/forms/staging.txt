@@ -1,0 +1,21 @@
+PROJECT_NAME: Vatan Admin
+CLIENT: Vatan
+PRODUCT_TYPE: web, backend
+URL: https://staging-admin.vatan.example.test
+URL: https://staging-api.vatan.example.test
+REPO_PATH_OR_URL: github.com/example/vatan-admin
+ENVIRONMENT: STAGING
+ENVIRONMENT_CONFIRMED_BY: Akhil
+ACCOUNT: admin | 1Password item "Vatan admin test" | one session per account
+ACCOUNT: manager | 1Password item "Vatan manager test" |
+TEST_OTP: fixed test code configured on staging
+PAYMENT_TEST_KEYS: Stripe test mode, key in 1Password
+TEST_INBOX: Mailtrap inbox vatan-qa
+NEVER_CALL: /api/dev/simulate
+NEVER_CALL: /api/reset
+ALLOWED_ACTION: create a test order named QA- | delete that order
+ALLOWED_ACTION: send a test broadcast
+LOAD_TEST: yes 15 minutes at night
+MARKETS: China
+BROWSERS: Chrome, Safari
+MAX_PARALLEL_TESTERS: 9
