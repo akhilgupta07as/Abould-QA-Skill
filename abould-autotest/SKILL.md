@@ -268,6 +268,6 @@ Not covered by agents: real-device battery and OEM quirks (unless a device exist
 
 ## 12. Project notes and learning loop
 
-Client-specific notes (Netly, Gazar, Vatan, Gloagburn, SincX, Helel, Revved, Mprar) are not loaded here. Read `references/projects/<name>.md` only when `qa/project.yaml` names that project, so a new client is not primed with other clients' bug lists. General lessons: production-only apps need a local variant (A1); auth rate limits are shared by all agents; dev, simulate and reset endpoints change shared state; check which backend a build uses first; UI success is not server success; test data left behind must be listed.
+Client-specific notes (Gazar for the Mongolia project, and Vatan) are not loaded here. Read `references/projects/<name>.md` only when `qa/project.yaml` names that project, so a new client is not primed with other clients' bug lists. General lessons: production-only apps need a local variant (A1); auth rate limits are shared by all agents; dev, simulate and reset endpoints change shared state; check which backend a build uses first; UI success is not server success; test data left behind must be listed.
 
 After each run write a retro (what failed, new bug classes, new fences, cost per case). Promote only generalised lessons to `references/08-run-lessons-and-patterns.md`; keep client detail in the project file; prune what no longer applies.

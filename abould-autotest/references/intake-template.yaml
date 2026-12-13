@@ -70,7 +70,7 @@ reporting:
 
 known_problems: []                             # rules learned from past runs on this project
 
-# Added after the Revved and Mprar runs (see references/08-run-lessons-and-patterns.md)
+# Added after two further client runs (see references/08-run-lessons-and-patterns.md)
 fence_list: []                                 # endpoints, pages, scripts agents must NEVER call (dev, simulate, reset, trigger-cron, seed)
 rate_limits:                                    # agents log in once per role; per_second is the shared ceiling for all agents (qa_http.py)
   auth: ""                                     # e.g. "20 per 15 min per IP"
