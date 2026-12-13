@@ -26,6 +26,7 @@ Rules (each prints as [Rn]):
  R10 fewer cases than 2 per planned type plus 1 per inventory row
  R11 route without any element row (unless the row note says "static")
  R16 a type a URL-only run can do was closed as needs_code/backend/build/device (page weight, headers, SEO, PWA, consent, regional reachability)
+ R18 two-question stop check: before DONE or OWNER_ONLY, qa/stopcheck.json answers Q1 (all cases that need no owner input done?) and Q2 (everything the skill names done?) with counts the gate recomputes; any 'items' answer sends the agent back to work
  R17 an exit criterion of SKILL section 10 or a section 8 deliverable is missing (requirements, 3+ cases per type, simple words and fix per finding, screenshots, independent verifier, dev pack, retro, residual list, regression suite)
  R12 plan was shrunk by hand: types.json compared with what qa_typeplan.py would produce; manual downgrades above
      15 percent of the planned set, owner-reason skips with no ask, types 178-181 downgraded, na without a
@@ -513,6 +514,31 @@ def main(argv=None):
         fin = os.path.join(qa, ".finished")
         if not (os.path.exists(fin) and os.path.getmtime(fin) >= newest and os.path.exists(os.path.join(qa, "report_data.json"))):
             work.append({"rule": "R15", "do": "testing is complete but the report is not built since the last result: run qa_runner.py finish -- --client NAME --product NAME --xlsx ... now"})
+    facts = None
+    # R18: two-question stop check. Before the gate may say DONE or OWNER_ONLY the agent answers two questions in qa/stopcheck.json
+    if not work and not skipplan:
+        cnt = collections.Counter((results.get(c) or {}).get("status") for c in prio)
+        facts = {"cases": len(prio), "pass": cnt.get("pass", 0), "fail": cnt.get("fail", 0), "blocked": cnt.get("blocked", 0), "owner_blocked": len(owner)}
+        sc = jload(os.path.join(qa, "stopcheck.json")) if os.path.exists(os.path.join(qa, "stopcheck.json")) else None
+        newest2 = max([os.path.getmtime(p) for p in glob.glob(os.path.join(qa, "packets", "*.json")) + glob.glob(os.path.join(qa, "results", "*.json")) + glob.glob(os.path.join(qa, "findings", "*.json")) + [os.path.join(qa, "cases.csv")] if os.path.exists(p)] or [0])
+        Q1 = "Q1: Is every test case that needs NO owner input finished (run, evidenced, second pass where required)? What is left that I can do myself?"
+        Q2 = "Q2: Is every item the SKILL names (sections 0 to 12, every testing type, every deliverable and exit criterion) done, or recorded as an owner-only item? What is left that I can do myself?"
+        SECS = ["safety", "intake", "recon", "execution", "types", "verify", "report", "regression", "exit", "limits", "retro"]
+        def bad(msg):
+            work.append({"rule": "R18", "do": msg + " | " + Q1 + " | " + Q2 + " | Write qa/stopcheck.json: {\"ts\": ISO time, \"facts\": {\"cases\": N, \"pass\": N, \"fail\": N, \"blocked\": N, \"owner_blocked\": N}, \"q1\": {\"answer\": \"done\" or \"items\", \"remaining\": [], \"checked\": \"how you checked, 40+ chars\"}, \"q2\": {\"answer\": ..., \"remaining\": [], \"sections\": {" + ", ".join('\"%s\": \"evidence 20+ chars\"' % k for k in SECS) + "}}}. If either answer is items, do those items first. The gate recomputes facts and rejects a mismatch."})
+        if not isinstance(sc, dict):
+            bad("R18 two-question stop check missing")
+        else:
+            q1 = sc.get("q1") or {}; q2 = sc.get("q2") or {}
+            if (sc.get("facts") or {}) != facts:
+                bad("stopcheck facts do not match the gate's own counts %s" % json.dumps(facts))
+            elif os.path.getmtime(os.path.join(qa, "stopcheck.json")) < newest2:
+                bad("stopcheck is older than the latest result: ask the two questions again")
+            elif q1.get("answer") != "done" or q2.get("answer") != "done":
+                rem = list(q1.get("remaining") or []) + list(q2.get("remaining") or [])
+                bad("stopcheck lists work still to do (%s): do it, then answer again" % "; ".join(map(str, rem))[:300])
+            elif len(str(q1.get("checked", ""))) < 40 or not all(len(str((q2.get("sections") or {}).get(k, ""))) >= 20 for k in SECS):
+                bad("stopcheck answers are too thin: q1.checked needs 40+ characters and every q2 section needs 20+ characters of evidence")
     if not work and not owner and partial:
         print("PARTIAL: session budget reached. The final message must say the run is NOT finished and how to resume (qa_runner.py next).")
     state, code = ("KEEP_WORKING", 1) if work else (("OWNER_ONLY", 10) if owner else ("DONE", 0))
@@ -528,7 +554,7 @@ def main(argv=None):
             lint.append("contains a question mark")
         if lint and state != "OWNER_ONLY":
             code = 1; state = "KEEP_WORKING" if work else "REWRITE_MESSAGE"
-    out = {"state": state, "work": work, "owner_asks": owner, "handback_phrases": lint}
+    out = {"state": state, "work": work, "owner_asks": owner, "handback_phrases": lint, "facts": facts}
     if a.json:
         print(json.dumps(out, indent=1))
     else:

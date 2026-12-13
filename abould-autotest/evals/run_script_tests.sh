@@ -305,9 +305,31 @@ json.dump(res if mode!="wrapped" else {"results":res},open(qa+"/packets/results-
 open(qa+"/asks.jsonl","w").write("".join(json.dumps(a)+"\n" for a in asks))
 PYEOF
 mk(){ python3 $T/fx.py $SG/qa "$1"; }
-gate(){ $G --qa $SG/qa --catalog $SG/qa/catalog.json --pre-finish "$@"; }
+gate(){ [ -z "$NOSC" ] && stopcheck; $G --qa $SG/qa --catalog $SG/qa/catalog.json --pre-finish "$@"; }
+stopcheck(){ python3 - "$SG/qa" "$@" <<'PYS'
+import sys,json,subprocess,os,time
+qa=sys.argv[1]
+sec={k:"evidence for section %s is recorded here"%k for k in ["safety","intake","recon","execution","types","verify","report","regression","exit","limits","retro"]}
+time.sleep(1)
+out=subprocess.run([sys.executable,"-I",os.environ["GATE"],"--qa",qa,"--catalog",qa+"/catalog.json","--pre-finish","--json"],capture_output=True,text=True).stdout
+f=json.loads(out).get("facts")
+if f: json.dump({"ts":"now","facts":f,"q1":{"answer":"done","remaining":[],"checked":"re-read every result of the packets and the gate counts, none open"},"q2":{"answer":"done","remaining":[],"sections":sec}},open(qa+"/stopcheck.json","w"))
+PYS
+}
+export GATE=$PWD/$S/qa_stopgate.py
 fin(){ touch $SG/qa/report_data.json; sleep 1; touch $SG/qa/.finished; }
 mk clean; o=$(gate); rc=$?; chk "clean run is DONE" $rc 0; has "state DONE" "^DONE" "$o"
+mk clean; o=$(NOSC=1 gate); rc=$?; chk "no stopcheck blocks DONE (R18)" $rc 1; has "R18 asks Q1" "Q1:" "$o"; has "R18 asks Q2" "Q2:" "$o"
+mk clean; stopcheck; python3 - $SG/qa <<'PYS'
+import json,sys
+p=sys.argv[1]+"/stopcheck.json";d=json.load(open(p));d["q1"]={"answer":"items","remaining":["run case X"],"checked":"x"*50};json.dump(d,open(p,"w"))
+PYS
+o=$(NOSC=1 gate); rc=$?; chk "stopcheck with open items keeps working (R18)" $rc 1; has "items named" "run case X" "$o"
+mk clean; stopcheck; python3 - $SG/qa <<'PYS'
+import json,sys
+p=sys.argv[1]+"/stopcheck.json";d=json.load(open(p));d["facts"]["pass"]+=5;json.dump(d,open(p,"w"))
+PYS
+o=$(NOSC=1 gate); rc=$?; chk "stopcheck with wrong counts is rejected (R18)" $rc 1; has "mismatch named" "do not match" "$o"
 mk clean; rm -f $SG/qa/RETRO.md; o=$(gate); rc=$?; chk "missing retro blocks DONE (R17)" $rc 1; has "R17 named" "R17" "$o"
 mk clean; rm -rf $SG/qa/devpack; o=$(gate); rc=$?; chk "missing developer pack blocks DONE (R17)" $rc 1
 mk clean; rm -f $SG/qa/regression_not_run.txt; o=$(gate); rc=$?; chk "missing regression suite blocks DONE (R17)" $rc 1
@@ -351,7 +373,7 @@ mk bogus; o=$($PY $PWD/$S/qa_runner.py --qa $SG/qa finish); rc=$?; chk "runner f
 $G --qa $T/none >/dev/null 2>&1; chk "missing cases.csv is exit 2" $? 2
 mk bogus; echo '{}' | QA_DIR=$SG/qa QA_CATALOG=$SG/qa/catalog.json $PY $PWD/$S/stop_hook.py >/dev/null 2>&1; chk "stop hook blocks the stop (exit 2) while work remains" $? 2
 mk clean; echo '{}' | QA_DIR=$SG/qa QA_CATALOG=$SG/qa/catalog.json $PY $PWD/$S/stop_hook.py >/dev/null 2>&1; chk "stop hook blocks DONE when the report was not built (R15)" $? 2
-fin; echo '{}' | QA_DIR=$SG/qa QA_CATALOG=$SG/qa/catalog.json $PY $PWD/$S/stop_hook.py >/dev/null 2>&1; chk "stop hook allows the stop when DONE and report built" $? 0
+stopcheck; fin; echo '{}' | QA_DIR=$SG/qa QA_CATALOG=$SG/qa/catalog.json $PY $PWD/$S/stop_hook.py >/dev/null 2>&1; chk "stop hook allows the stop when DONE and report built" $? 0
 mk clean; (cd $SG && echo '{"cwd":"'$SG'"}' | QA_CATALOG=$SG/qa/catalog.json $PY $PWD/$S/stop_hook.py >/dev/null 2>&1; true); echo qa >$SG/.qa_active; rm -f $SG/qa/.finished; (cd /tmp && echo '{"cwd":"'$SG'"}' | QA_CATALOG=$SG/qa/catalog.json $PY $OLDPWD/$S/stop_hook.py >/dev/null 2>&1); chk "hook finds qa/ through stdin cwd and marker" $? 2; rm -f $SG/.qa_active
 # type plan tool
 TP="$PY $PWD/$S/qa_typeplan.py"; TQ=$T/tp; mkdir -p $TQ/qa

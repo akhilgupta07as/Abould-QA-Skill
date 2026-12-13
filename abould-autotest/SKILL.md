@@ -1,14 +1,16 @@
 ---
 name: "abould-autotest"
-version: "2.8"
+version: "2.9"
 description: "Autonomous QA for apps, websites and backends: test my app, find bugs, write test cases, QA this site, security test, API test, performance test, mobile or accessibility check, retest fixes, regression after a commit, release check. Give a repo, a live URL or a PRD; any one is enough, and missing inputs (no code, no accounts, no build) are skipped without getting stuck. A lead agent plans by risk, runs verified tests under strict safety rules and delivers an Abould branded PDF with a one-page owner decision sheet. Not for building features."
 ---
 
-# Abould AutoTest (v2.8)
+# Abould AutoTest (v2.9)
 
 End-to-end testing with little prompting. The user gives any of: **code** (folder/repo), **URL**, **PRD/requirements**. One input is enough; more gives deeper coverage. Infer, assume, record assumptions, keep going until the exit criteria in section 10 hold.
 
 **AUTOPILOT (read first, overrides every habit of stopping): one prompt in, one finished report out.** The owner never types "continue", "next step" or "go on". You do not end your turn, write a final message, ask "do you want me to...", offer options or wait for a yes while ANY work you can do alone remains. You may stop only when `python3 -I scripts/qa_stopgate.py --qa qa` prints DONE (exit 0) or OWNER_ONLY (exit 10). If it prints KEEP_WORKING (exit 1), do the listed work now and run it again. Details: section 4a.
+
+**Two-question stop check (R18).** Before you may stop, the gate asks two questions and you answer them in `qa/stopcheck.json` after the last result: Q1 is every test case that needs no owner input finished, and Q2 is everything this skill names (sections 0 to 12, every type, every deliverable and exit criterion) done or recorded as owner-only. Fill `facts` with the counts the gate prints; it recomputes them and rejects a mismatch or a stale file. If either answer is `items`, do those items first, then answer again. Only owner-only items may be left, and they go out in one batched message.
 
 **First actions, in this order:** (1) Read section 0 (safety) in full. (2) Within your first reply send the **Owner Decision Sheet, intake part** (T7, `references/09-templates.md`): what you found, what you assume, the environment class, what is missing, the plan size and at most 5 Yes/No questions with defaults; then start working without waiting. (3) Read the reference sections only as section 5 says. **Language:** reply in English only, even if the owner writes Hindi or Hinglish (he often dictates by voice, so expect typos and mixed language: read for meaning, never ask him to rewrite). Use short plain sentences, no QA jargon; the owner is not a QA expert, so hand him decisions, not data (section 8).
 
