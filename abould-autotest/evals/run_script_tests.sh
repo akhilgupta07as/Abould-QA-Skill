@@ -284,6 +284,13 @@ if mode=="futurets": res[2]["ts"]="2999-01-01T00:00:00Z"; res[2]["status"]="fail
 if mode=="emptyinv": inv=[]
 w=csv.DictWriter(open(qa+"/cases.csv","w",newline=""),fieldnames=list(cases[0].keys()));w.writeheader();w.writerows(cases)
 w=csv.writer(open(qa+"/inventory.csv","w",newline=""));w.writerow(["inv_id","role","screen","kind","element"]);[w.writerow(x) for x in inv]
+os.makedirs(qa+"/devpack",exist_ok=True)
+open(qa+"/requirements.csv","w").write("req_id,requirement,source,priority\nR-1,fixture requirement,fixture,P1\n")
+open(qa+"/RETRO.md","w").write("retro of the fixture run")
+open(qa+"/residual.csv","w").write("record,why,who\n")
+open(qa+"/regression_not_run.txt","w").write("fixture run has no CI reachability, so no regression suite was generated")
+open(qa+"/devpack/fx_fix_guide.csv","w").write("id,fix\n")
+open(qa+"/devpack/fx_developer_message.txt","w").write("message")
 import hashlib
 raw=open(qa+"/project.yaml").read()
 open(qa+"/plan_log.jsonl","w").write(json.dumps({"ts":"2026-12-13T09:00:00Z","project_sha":hashlib.sha1(raw.encode()).hexdigest(),"inputs":{"url":"yes"}})+"\n")
@@ -301,6 +308,9 @@ mk(){ python3 $T/fx.py $SG/qa "$1"; }
 gate(){ $G --qa $SG/qa --catalog $SG/qa/catalog.json --pre-finish "$@"; }
 fin(){ touch $SG/qa/report_data.json; sleep 1; touch $SG/qa/.finished; }
 mk clean; o=$(gate); rc=$?; chk "clean run is DONE" $rc 0; has "state DONE" "^DONE" "$o"
+mk clean; rm -f $SG/qa/RETRO.md; o=$(gate); rc=$?; chk "missing retro blocks DONE (R17)" $rc 1; has "R17 named" "R17" "$o"
+mk clean; rm -rf $SG/qa/devpack; o=$(gate); rc=$?; chk "missing developer pack blocks DONE (R17)" $rc 1
+mk clean; rm -f $SG/qa/regression_not_run.txt; o=$(gate); rc=$?; chk "missing regression suite blocks DONE (R17)" $rc 1
 mk notypes; o=$(gate); rc=$?; chk "no type plan keeps working" $rc 1; has "R7" "R7" "$o"
 mk oneper; o=$(gate); rc=$?; chk "one case per type is not enough" $rc 1; has "R8 or R10 fires" "R8\|R10" "$o"
 mk bogus; o=$(gate); rc=$?; chk "unknown status keeps working" $rc 1; has "R1 names the status" "R1.*deferred" "$o"

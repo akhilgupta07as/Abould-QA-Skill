@@ -26,6 +26,7 @@ Rules (each prints as [Rn]):
  R10 fewer cases than 2 per planned type plus 1 per inventory row
  R11 route without any element row (unless the row note says "static")
  R16 a type a URL-only run can do was closed as needs_code/backend/build/device (page weight, headers, SEO, PWA, consent, regional reachability)
+ R17 an exit criterion of SKILL section 10 or a section 8 deliverable is missing (requirements, 3+ cases per type, simple words and fix per finding, screenshots, independent verifier, dev pack, retro, residual list, regression suite)
  R12 plan was shrunk by hand: types.json compared with what qa_typeplan.py would produce; manual downgrades above
      15 percent of the planned set, owner-reason skips with no ask, types 178-181 downgraded, na without a
      verifying passed case (field verified_by)
@@ -451,8 +452,62 @@ def main(argv=None):
     if planned and len(cases) < need:
         work.append({"rule": "R10", "do": "%d cases but %d needed (2 per planned type plus 1 per inventory row): write %d more" % (len(cases), need, need - len(cases))})
 
+    # R17: every exit criterion of SKILL.md section 10 and the deliverables of section 8, not only the case minimums
+    r17 = []
+    reqp = os.path.join(qa, "requirements.csv")
+    if not os.path.exists(reqp):
+        r17.append({"rule": "R17", "do": "qa/requirements.csv is missing: number every feature (stated, PRD or reconstructed from the live app) R-001... and point each case's req_ref at it"})
+    elif len(cases) > 20 and len({c.get("req_ref") for c in cases}) < 2:
+        r17.append({"rule": "R17", "do": "all cases point at the same requirement: give each case the requirement it tests (traceability, type 176)"})
+    tcount = collections.Counter()
+    for c in cases:
+        for t in re.split(r"[;,\s|]+", str(c.get("type_no") or "")):
+            if t.isdigit():
+                tcount[int(t)] += 1
+    thin = [n for n in planned if tcount.get(n, 0) < 3]
+    if thin:
+        r17.append({"rule": "R17", "do": "%d planned types have fewer than 3 cases (depth, third gap-hunting pass: positive, negative, boundary): %s" % (len(thin), sorted(thin)[:25])})
+    live = [f for f in findings.values() if f.get("status") == "confirmed"]
+    for f in live:
+        fid = f.get("id")
+        if len(str(f.get("simple_explanation", ""))) < 20:
+            r17.append({"rule": "R17", "finding": fid, "do": "finding needs an 'In simple words' note (simple_explanation, 2 to 3 plain sentences)"})
+        if not (f.get("fix") and len(str(f.get("fix"))) >= 20):
+            r17.append({"rule": "R17", "finding": fid, "do": "finding needs a concrete fix (field 'fix', 20+ characters: file or screen and what to change)"})
+        if f.get("severity") in ("critical", "high"):
+            kinds = {e.get("kind") for e in (f.get("evidence") or []) if isinstance(e, dict)}
+            if not ({"screenshot", "video"} & kinds) and not f.get("no_screenshot_reason"):
+                r17.append({"rule": "R17", "finding": fid, "do": "Critical/High finding needs a screenshot and a short recording (evidence kinds screenshot, video), or field no_screenshot_reason (30+ characters) saying why the tool cannot save them"})
+    hi = [f for f in live if f.get("severity") in ("critical", "high")]
+    lo = [f for f in live if f.get("severity") not in ("critical", "high")]
+    def _ver(f):
+        v = f.get("verifier")
+        return isinstance(v, dict) and v.get("verdict") in ("confirmed", "downgraded", "dropped") and len(str(v.get("agent", ""))) >= 3 and v.get("agent") != f.get("tester")
+    for f in hi:
+        if not _ver(f):
+            r17.append({"rule": "R17", "finding": f.get("id"), "do": "Critical/High finding needs an independent verifier record: field verifier {agent, verdict, ts} written by a different agent after reproducing it in a fresh context (SKILL 7.12)"})
+    need_lo = -(-3 * len(lo) // 10)
+    have_lo = sum(1 for f in lo if _ver(f))
+    if have_lo < need_lo:
+        r17.append({"rule": "R17", "do": "verifier sample: %d of %d Medium/Low findings verified, 30 percent (%d) required (SKILL 7.12)" % (have_lo, len(lo), need_lo)})
+    dev = glob.glob(os.path.join(os.path.dirname(qa) or ".", "devpack", "*")) + glob.glob(os.path.join(qa, "devpack", "*"))
+    if not any("fix" in os.path.basename(d).lower() for d in dev):
+        r17.append({"rule": "R17", "do": "developer pack missing: devpack/<Client>_findings_fix_guide.csv (every confirmed finding with file/screen and fix)"})
+    if not any("message" in os.path.basename(d).lower() for d in dev):
+        r17.append({"rule": "R17", "do": "developer message missing: devpack/<Client>_developer_message.txt, blockers first, in the tone set in project.yaml"})
+    if not os.path.exists(os.path.join(qa, "RETRO.md")):
+        r17.append({"rule": "R17", "do": "qa/RETRO.md missing: write the run retro (what failed, new bug classes, new fences, cost per case) per SKILL section 12"})
+    if not (os.path.exists(os.path.join(qa, "residual.csv")) or os.path.exists(os.path.join(qa, "residual.md"))):
+        r17.append({"rule": "R17", "do": "residual state list missing: qa/residual.csv (every record or setting you left on the target, why, who clears it)"})
+    reg = os.path.join(qa, "regression"); nr = os.path.join(qa, "regression_not_run.txt")
+    if not (os.path.isdir(reg) and os.listdir(reg)) and not (os.path.exists(nr) and len(open(nr, errors="replace").read()) >= 40):
+        r17.append({"rule": "R17", "do": "no regression suite: run gen_regression.py (fill the 'regression' block on results) or write qa/regression_not_run.txt (40+ characters: why, e.g. no CI reachability)"})
+    if os.path.isdir(os.path.join(qa, ".auth")):
+        r17.append({"rule": "R17", "do": "qa/.auth still exists: delete saved sessions at the end (SKILL 10.6)"})
+    work.extend(r17)
+
     if skipplan:
-        work = [w for w in work if w["rule"] not in ("R7", "R8", "R9", "R11", "R12") and not (w["rule"] == "R10" and "scope.txt" not in w["do"])]
+        work = [w for w in work if w["rule"] not in ("R7", "R8", "R9", "R11", "R12", "R17") and not (w["rule"] == "R10" and "scope.txt" not in w["do"])]
     if not work and not a.pre_finish:
         newest = max([os.path.getmtime(p) for p in glob.glob(os.path.join(qa, "packets", "*.json")) + glob.glob(os.path.join(qa, "results", "*.json")) + glob.glob(os.path.join(qa, "findings", "*.json")) + [os.path.join(qa, "cases.csv")] if os.path.exists(p)] or [0])
         fin = os.path.join(qa, ".finished")

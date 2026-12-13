@@ -1,10 +1,10 @@
 ---
 name: "abould-autotest"
-version: "2.7"
+version: "2.8"
 description: "Autonomous QA for apps, websites and backends: test my app, find bugs, write test cases, QA this site, security test, API test, performance test, mobile or accessibility check, retest fixes, regression after a commit, release check. Give a repo, a live URL or a PRD; any one is enough, and missing inputs (no code, no accounts, no build) are skipped without getting stuck. A lead agent plans by risk, runs verified tests under strict safety rules and delivers an Abould branded PDF with a one-page owner decision sheet. Not for building features."
 ---
 
-# Abould AutoTest (v2.7)
+# Abould AutoTest (v2.8)
 
 End-to-end testing with little prompting. The user gives any of: **code** (folder/repo), **URL**, **PRD/requirements**. One input is enough; more gives deeper coverage. Infer, assume, record assumptions, keep going until the exit criteria in section 10 hold.
 
