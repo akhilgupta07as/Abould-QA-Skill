@@ -25,6 +25,7 @@ Rules (each prints as [Rn]):
      route 2, form 2, action 1, state 1
  R10 fewer cases than 2 per planned type plus 1 per inventory row
  R11 route without any element row (unless the row note says "static")
+ R16 a type a URL-only run can do was closed as needs_code/backend/build/device (page weight, headers, SEO, PWA, consent, regional reachability)
  R12 plan was shrunk by hand: types.json compared with what qa_typeplan.py would produce; manual downgrades above
      15 percent of the planned set, owner-reason skips with no ask, types 178-181 downgraded, na without a
      verifying passed case (field verified_by)
@@ -221,6 +222,8 @@ def plan_checks(qa, cases, results, work, catalog=None):
         r = cur[n]
         if n in TYPE_LOCK:
             work.append({"rule": "R12", "case": "type %d" % n, "do": "types 178-181 are mandatory for a web or mobile app with data and cannot be closed"})
+        elif r["status"] == "skipped" and n in URL_ONLY_TYPES and r.get("reason") in ("needs_code", "needs_backend", "needs_build", "needs_device"):
+            work.append({"rule": "R16", "case": "type %d" % n, "do": "type %d can be run from the URL alone (black-box substitute, 11-input-modes.md row 'URL only'): it was closed as %s. Run it now; if one part truly cannot run, split it into a case that runs and a case that is blocked" % (n, r.get("reason"))})
         elif r["status"] == "na":
             v = r.get("verified_by")
             vt = [int(t) for t in re.split(r"[;,\s|]+", (cmap.get(v) or {}).get("type_no") or "") if t.isdigit()]
@@ -257,6 +260,10 @@ def plan_checks(qa, cases, results, work, catalog=None):
             work.append({"rule": "R8", "case": "type %d" % n,
                          "do": "%s: has %d real case(s), needs 2 with a run result and different steps" % (cur[n].get("name") or "type %d" % n, len(cids))})
     return planned, set(real)
+
+
+# types the skill says a URL-only run can do (references/11-input-modes.md): they may not be closed as needs_code / needs_backend / needs_build / needs_device
+URL_ONLY_TYPES = {11, 19, 30, 151, 152, 157, 172}
 
 
 def main(argv=None):
@@ -485,6 +492,12 @@ def main(argv=None):
             print("  ! hand-back phrase in message: %s" % p)
         if state == "KEEP_WORKING":
             print("Do not write a final message. Do the work above now, then run this gate again.")
+            try:
+                import subprocess
+                if subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "install_stop_hook.py"), "--check"], capture_output=True).returncode != 0:
+                    print("STOP HOOK NOT INSTALLED: nothing forces you to continue. Run: python3 -I %s --user   (then keep working)" % os.path.join(os.path.dirname(os.path.abspath(__file__)), "install_stop_hook.py"))
+            except Exception:
+                pass
         elif state == "OWNER_ONLY":
             print("Send ONE message with every owner item above, then end the turn.")
         elif state == "REWRITE_MESSAGE":

@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I /home/claude/abould-qa-skill/abould-autotest/scripts/stop_hook.py"
+          }
+        ]
+      }
+    ]
+  }
+}
