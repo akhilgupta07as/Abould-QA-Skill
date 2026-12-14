@@ -1,4 +1,4 @@
-# Abould QA skills (private)
+# Abould QA skills
 
 One skill in the open Agent Skills format (a folder with SKILL.md):
 
