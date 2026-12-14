@@ -211,7 +211,7 @@ LG="$PY $PWD/$S/qa_login.py"; ( cd $T/lg
  $LG login --role customer > out1.txt; echo $? > rc2; $LG header --role customer > hdr.txt; echo $? > rc3
  $LG login --role nobody > out3.txt; echo $? > rc4
  QA_TMP_USER=alice QA_TMP_PASS=wrong $LG store --role bad >/dev/null; $LG login --role bad >/dev/null; echo $? > rc5
- sed -i 's/E1/E3/' qa/project.yaml; $LG login --role customer > out6.txt; echo $? > rc6 )
+ sed 's/E1/E3/' qa/project.yaml > qa/project.yaml.tmp && mv qa/project.yaml.tmp qa/project.yaml; $LG login --role customer > out6.txt; echo $? > rc6 )
 chk "store credentials" "$(cat $T/lg/rc1)" 0; chk "auto login works on E1" "$(cat $T/lg/rc2)" 0
 has "login output masks token" "masked" "$(cat $T/lg/out1.txt)"; hasnt "login output hides password" "alice-demo-pw" "$(cat $T/lg/out1.txt)"
 has "header is a bearer line" "Authorization: Bearer" "$(cat $T/lg/hdr.txt)"

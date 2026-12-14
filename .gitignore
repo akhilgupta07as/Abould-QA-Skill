@@ -6,3 +6,6 @@ qa/
 *.har
 .env
 .qa_active
+.venv/
+# confidential handover docs, never commit
+Abould_AutoTest_Developer_Handover.pdf
