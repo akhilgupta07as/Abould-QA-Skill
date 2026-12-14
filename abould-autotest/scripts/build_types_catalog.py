@@ -42,11 +42,11 @@ def main():
     ap.add_argument("--out", default=os.path.join(HERE, "..", "references", "types-catalog.json"))
     a = ap.parse_args()
     groups, names = parse_index(a.index)
-    missing = sorted(set(range(1, 182)) - set(names))
+    missing = sorted(set(range(1, 183)) - set(names))
     if missing:
         print("index is missing types: %s" % missing, file=sys.stderr); return 1
     out = []
-    for n in range(1, 182):
+    for n in range(1, 183):
         needs = ["url"]; mode = "auto"; blackbox = False; platform = "any"; writes = n in LOAD_WRITES
         if n in MOBILE: needs = ["mobile_build"]; platform = "mobile"
         if n in CODE: needs = ["code"]

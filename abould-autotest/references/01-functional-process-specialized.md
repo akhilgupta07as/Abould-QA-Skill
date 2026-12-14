@@ -1443,8 +1443,29 @@ Conventions
 **Safety**: use synthetic/test accounts; do not submit real data subject requests; never delete real customer data; do not bypass consent/CAPTCHA; do not give legal advice.
 
 ---------------------------------------------------------------
+## 182 Build verification testing (BVT)
+**Goal**: Accept or reject each new build before any deeper testing starts. Also called build acceptance testing.
+**How it differs**: 107 smoke asks whether the product basically works; BVT first proves this is the intended, intact build, runs a fixed short critical set (reusing 107 checks) and records ACCEPT or REJECT. 108 sanity checks one specific change.
+**Preconditions**: A new build or deployment (URL, APK/IPA or repo commit); its expected version or commit if known; test accounts when sign-in is in scope.
+**Checks**
+- [ ] Record the build identity: version, build number, commit or bundle hash, environment, date. Compare with the expected one when given.
+- [ ] Build from a clean checkout succeeds (only when code is available; rule 17 sandbox).
+- [ ] Artifact installs and launches, or the URL returns 200, with no crash or blank screen on first load.
+- [ ] Build points at the intended environment, never production from a test build.
+- [ ] Required configuration and health endpoints are up; no pending database migrations (when visible).
+- [ ] Sign-in and sign-out work for each role in scope.
+- [ ] Each P0 flow opens and completes its main step (writes only where section 0 allows).
+- [ ] No new crashes, 5xx responses, console errors or missing assets on these paths.
+- [ ] Verdict written: ACCEPT or REJECT, with the failed checks and evidence.
+**Tools/commands**: curl health and version checks; Playwright `@bvt` tag; Maestro flow; `adb install`, `adb shell am start -W`.
+**Pass criteria and thresholds**: every applicable check passes; time-box about 30 minutes (default, change per project). A check that could not run is listed as "not verified", never counted as passed.
+**Typical bugs found**: stale or wrong build deployed; missing config or secret; wrong environment URL; migration not run; broken sign-in; launch crash.
+**Severity guide**: a failed check that rejects the build is a Critical finding, so the report verdict is NOT READY.
+**AI agent feasibility and limits**: F for web/API; P for mobile (emulator); real-device and signing checks need a person or a device farm.
+**Safety**: section 0 applies; on E2/E3 keep it read-only.
+
 # Coverage index
 Functional: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 Process-level: 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121
 Specialized: 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157
-Additions: 172 (in 03), 173 (in 04), 174 (in 02), 175, 176, 177 (in this file)
+Additions: 172 (in 03), 173 (in 04), 174 (in 02), 175, 176, 177, 182 (in this file)

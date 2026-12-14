@@ -286,3 +286,4 @@ file	section	title	start	end
 12-flow-based-case-design.md	8	Lint rules (what `scripts/check_cases.py` checks)	162	177
 12-flow-based-case-design.md	9	Lead self-review questions (answer all, in `qa/case-review.md`, before cases are accepted)	178	191
 12-flow-based-case-design.md	10	Sources (checked at the time of writing; thresholds and examples here are defaults, not law)	192	201
+01-functional-process-specialized.md	182	Build verification testing (BVT)	1446	1466

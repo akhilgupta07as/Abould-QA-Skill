@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 181,
+ "count": 182,
  "types": [
   {
    "no": 1,
@@ -2173,6 +2173,18 @@
   {
    "no": 181,
    "name": "Perceived performance and smoothness under real conditions",
+   "group": "Additions",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 182,
+   "name": "Build verification",
    "group": "Additions",
    "needs": [
     "url"

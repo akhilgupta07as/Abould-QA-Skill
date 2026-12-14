@@ -18,7 +18,7 @@ Rules (each prints as [Rn]):
  R5  no second pass: every P0 case and every fail of severity medium or high needs a result with pass >= 2
      (results carry "pass": 1,2,3; a retest is a new result with a higher pass and a newer ts)
  R6  P0 case is not pass or fail with evidence
- R7  qa/types.json missing, or missing any of the 181 types
+ R7  qa/types.json missing, or missing any of the 182 types
  R8  planned type has fewer than 2 distinct real cases, or no case with evidence (a case counts for at most 3
      types; generic cases whose steps equal their title do not count)
  R9  inventory missing, case points at an inventory row that does not exist, or a row has too few cases:
