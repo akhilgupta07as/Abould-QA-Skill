@@ -3,6 +3,27 @@
 # Localhost only. Usage: bash run_script_tests.sh [> results.md]
 cd "$(dirname "$0")" || exit 1
 S=../scripts; FX=fixtures; T=$(mktemp -d); PORT=8765; fails=0; n=0
+IS_WIN=0
+case "$(uname -s 2>/dev/null)" in MINGW*|MSYS*|CYGWIN*) IS_WIN=1 ;; esac
+if ! python3 -c "import sys; raise SystemExit(0 if sys.version_info[0] == 3 else 1)" >/dev/null 2>&1; then
+  REAL_PY=""
+  for cand in python /c/Python314/python.exe /c/Python313/python.exe /c/Python312/python.exe /c/Python311/python.exe; do
+    if "$cand" -c "import sys; raise SystemExit(0 if sys.version_info[0] == 3 else 1)" >/dev/null 2>&1; then
+      REAL_PY=$(command -v "$cand" 2>/dev/null || echo "$cand")
+      break
+    fi
+  done
+  if [ -n "$REAL_PY" ]; then
+    mkdir -p "$T/bin"
+    printf '#!/usr/bin/env sh\nexec "%s" "$@"\n' "$REAL_PY" > "$T/bin/python3"
+    chmod +x "$T/bin/python3"
+    export PATH="$T/bin:$PATH"
+  fi
+fi
+T_CLEAN="$T"
+if [ "$IS_WIN" -eq 1 ] && command -v cygpath >/dev/null 2>&1; then
+  T=$(cygpath -m "$T")
+fi
 PY="python3 -I"
 chk(){ n=$((n+1)); if [ "$2" = "$3" ]; then echo "PASS $1 (got $2)"; else echo "FAIL $1 (expected $3, got $2)"; fails=$((fails+1)); fi; }
 has(){ n=$((n+1)); if echo "$3" | grep -q -- "$2"; then echo "PASS $1"; else echo "FAIL $1 (missing: $2)"; fails=$((fails+1)); fi; }
@@ -90,7 +111,7 @@ $Q --allow prod.example.test --read-only POST https://prod.example.test/ >/dev/n
 $Q --allow prod.example.test --read-only --dry-run GET https://prod.example.test/ >/dev/null 2>&1; chk "production GET passes policy (dry run, nothing sent)" $? 0
 $Q GET http://127.0.0.1:$PORT/api/admin/billing/charge >/dev/null 2>&1; chk "fence list blocks" $? 2
 $Q POST http://127.0.0.1:$PORT/api/_reset >/dev/null 2>&1; chk "risky word 'reset' blocks on E1" $? 2
-$Q --approve-fenced /api/_reset --undo "none, test helper" POST http://127.0.0.1:$PORT/api/_reset >/dev/null 2>&1; chk "approval lets one risky path through" $? 0
+MSYS_NO_PATHCONV=1 $Q --approve-fenced /api/_reset --undo "none, test helper" POST http://127.0.0.1:$PORT/api/_reset >/dev/null 2>&1; chk "approval lets one risky path through" $? 0
 $Q POST http://127.0.0.1:$PORT/api/login --data '{}' >/dev/null 2>&1; chk "write without --undo refused" $? 2
 $Q --env-class E2 --undo x POST http://127.0.0.1:$PORT/api/profile --data '{}' >/dev/null 2>&1; chk "E2 write not on allowed list refused" $? 2
 $Q --env-class E3 --undo x --allowed-write "POST /api/login" POST http://127.0.0.1:$PORT/api/login --data '{}' >/dev/null 2>&1; chk "E3 write refused even when listed (E3 is read only)" $? 2
@@ -215,7 +236,11 @@ LG="$PY $PWD/$S/qa_login.py"; ( cd $T/lg
 chk "store credentials" "$(cat $T/lg/rc1)" 0; chk "auto login works on E1" "$(cat $T/lg/rc2)" 0
 has "login output masks token" "masked" "$(cat $T/lg/out1.txt)"; hasnt "login output hides password" "alice-demo-pw" "$(cat $T/lg/out1.txt)"
 has "header is a bearer line" "Authorization: Bearer" "$(cat $T/lg/hdr.txt)"
-chk "session file is owner-only" "$(stat -c %a $T/lg/qa/.auth/customer.json 2>/dev/null || stat -f %Lp $T/lg/qa/.auth/customer.json)" 600
+if [ "$IS_WIN" -eq 1 ]; then
+  echo "SKIP session file mode (Windows NTFS does not enforce POSIX 600)"
+else
+  chk "session file is owner-only" "$(stat -c %a $T/lg/qa/.auth/customer.json 2>/dev/null || stat -f %Lp $T/lg/qa/.auth/customer.json)" 600
+fi
 chk "missing credentials exit 3" "$(cat $T/lg/rc4)" 3; chk "wrong password exit 4" "$(cat $T/lg/rc5)" 4
 chk "E3 refused exit 2" "$(cat $T/lg/rc6)" 2
 n=$((n+1)); if grep -q "alice-demo-pw" $T/lg/qa/ledger.jsonl 2>/dev/null; then echo "FAIL ledger holds password"; fails=$((fails+1)); else echo "PASS ledger holds no password"; fi
@@ -415,5 +440,5 @@ $TP resolve --qa $TQ/qa --no 1 --status skipped --reason bogus >/dev/null 2>&1; 
 $TP status --qa $TQ/qa >/dev/null; chk "typeplan status lists the open types (exit 1)" $? 1
 rm -f ./.qa_active
 echo "TOTAL checks: $n, failed: $fails"
-rm -rf "$T"
+rm -rf "$T_CLEAN"
 exit $fails
