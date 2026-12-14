@@ -160,13 +160,15 @@ Ledger invariants I1 to I8 after a batch of 10 mixed orders (paid, cancelled, pa
 7. **Report:** the report keeps the Major flow coverage table (flow, priority, cases, e2e, transitions covered, run, passed, failed, planned-blocked with ask). A flow with no run case is shown in red and the verdict says "Not assessed: <flow>".
 
 ## 8. Lint rules (what `scripts/check_cases.py` checks)
-Run: `python3 -I scripts/check_cases.py --cases qa/cases.csv --inventory qa/inventory.csv --requirements qa/requirements.csv --flows qa/flows.csv [--cases qa/cases_flow_new.csv] [--strict-lint]`.
+Run: `python3 -I scripts/check_cases.py --cases qa/cases.csv --inventory qa/inventory.csv --requirements qa/requirements.csv --flows qa/flows.csv [--cases qa/cases_flow_new.csv] [--case-review qa/case-review.md] [--strict-lint]`.
 | Rule | Level |
 |---|---|
 | Each P0/P1 flow has a case_kind=e2e case | error (warning for P2/P3) |
 | Each transition token has a case with that `transition`; each `!` token has a negative case | error |
 | Each case `flow_ref` exists; cases file has a `flow_ref` column when `--flows` is used | error |
 | Money flow: expected has an amount with 2 decimals or a percent; test_data has numbers; flow has a decision or boundary case | error |
+| Money arithmetic equations (`a x b + c = total`), `subtotal + tax = total`, `commission + share = subtotal`, and single-rate tax/commission math match `ROUND_HALF_UP` (`--verify-money`, auto-enabled with `--flows`) | error |
+| `qa/case-review.md` (`--case-review`) answers all 12 self-review questions with substantive text | error |
 | status blocked has a valid `blocked_reason` and an `unblock_ask` (when those columns exist) | error |
 | Title equals steps; empty steps | warning (error with `--strict-lint`) |
 | Generic oracle phrase; P0/P1 expected with no observable token | warning (error with `--strict-lint`) |

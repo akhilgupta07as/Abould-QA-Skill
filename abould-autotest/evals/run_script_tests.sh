@@ -96,6 +96,15 @@ $PY $S/check_cases.py --cases $FX/cases.csv --flows $FF/flows.csv >$T/nf.txt; ch
 o=$($PY $S/check_cases.py --cases $FX/cases.csv); has "money cases without flows file warned" "no --flows file" "$o"
 o=$($PY $S/check_cases.py --cases $FX/cases.csv --cases $FF/cases-good.csv --flows $FF/flows.csv); hasnt "old cases file plus flow file: flow_ref column found" "has no flow_ref column" "$o"
 o=$($PY $S/check_cases.py --cases $FF/cases-good.csv --flows $FF/flows.csv --json); has "json lists planned_blocked count" '"planned_blocked": 1' "$o"
+o=$($PY $S/check_cases.py --cases $FF/cases-money-bad.csv --verify-money); chk "wrong money arithmetic fails (exit 1)" $? 1
+has "explicit equation mismatch caught" "computes to 130.00, wrote 135.00" "$o"
+has "invariant I1 mismatch caught" "money invariant I1 mismatch" "$o"
+has "invariant I2 mismatch caught" "money invariant I2 mismatch" "$o"
+has "tax rate rounding mismatch caught" "tax rate math mismatch" "$o"
+$PY $S/check_cases.py --cases $FF/cases-good.csv --flows $FF/flows.csv --case-review $FF/case-review-good.md >/dev/null; chk "valid case-review passes" $? 0
+o=$($PY $S/check_cases.py --cases $FF/cases-good.csv --case-review $FF/case-review-bad.md); chk "incomplete case-review fails (exit 1)" $? 1
+has "placeholder answer caught" "empty or placeholder answer" "$o"
+has "missing question caught" "missing self-review question 3" "$o"
 
 echo "## sample app + qa_http.py"
 python3 sample-app/app.py --port $PORT >$T/app.log 2>&1 & APP=$!

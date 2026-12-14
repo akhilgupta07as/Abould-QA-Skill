@@ -1,0 +1,5 @@
+case_id,module,sub_module,role,title,preconditions,steps,test_data,expected,priority,type_no,req_ref,inv_ref,status,flow_ref,case_kind,transition,env_need,blocked_reason,unblock_ask,assumption
+MNY-CLI-001,MNY,FL-02,CLI,Wrong explicit multiplication equation,Service at 40.00/h,"1) Book 3 h","3 h: 2 h x 40.00 + 1 h x 50.00 = 135.00","Subtotal 130.00, tax 16.90, total 146.90",P0,141,R-002,,not_run,FL-02,decision,,none,,,A-01
+MNY-CLI-002,MNY,FL-02,CLI,Wrong subtotal plus tax invariant,Service at 40.00/h,"1) Book 2 h","40.00/h, 2 h","Subtotal 80.00, tax 10.40, total 90.50",P0,141,R-002,,not_run,FL-02,decision,,none,,,A-01
+MNY-CLI-003,MNY,FL-02,CLI,Wrong commission plus share invariant,Service at 40.00/h,"1) Book 2 h","40.00/h, 2 h","Subtotal 80.00, commission 8.00, provider share 73.00",P0,141,R-002,,not_run,FL-02,decision,,none,,,A-01
+MNY-CLI-004,MNY,FL-02,CLI,Wrong tax percentage rounding,Service at 0.50/h,"1) Book 1 h","0.50/h, 1 h, tax rate 13 percent","Subtotal 0.50, tax 0.06, total 0.56",P0,141,R-002,,not_run,FL-02,boundary,,none,,,A-01
