@@ -424,6 +424,29 @@ Common to all sheets: install from the lockfile (never `npm install` that rewrit
 
 ---
 
+### B17. Money and booking code: what to look for in each stack (with code access)
+Use with 136.A to 136.F, 141 (+141.A to 141.C) and 9.B in `01-functional-process-specialized.md`. Start with a search of money-looking names next to number types, then read each hit:
+`rg -n -i "float|double|parseFloat|toFixed|Math\.round|round\(" --glob '!**/*test*' | rg -i "price|amount|total|fee|commission|share|balance|payout|refund|tax|discount"`
+
+| Stack | Right money type | Rounding traps | Balance and slot races | Booking time traps |
+|---|---|---|---|---|
+| JS / TS (Node, React, Next) | integer minor units, or `decimal.js` / `big.js` / `dinero.js`; Prisma `Decimal` | `Number` is binary floating point; `(1.005).toFixed(2)` gives "1.00"; `toFixed` returns a string | read-modify-write of a balance outside a DB transaction; use an atomic update (Prisma `{ decrement: x }`) or a row lock | `new Date("2026-03-08T02:30")` is parsed in the machine's zone; use a zone-aware library and store UTC |
+| Python (Django, FastAPI) | `decimal.Decimal`, `DecimalField` | built-in `round()` rounds half to even: `round(0.125, 2)` gives 0.12; floats: `round(2.675, 2)` gives 2.67; use `quantize(..., ROUND_HALF_UP)` when the rule is half up | `select_for_update()` inside `transaction.atomic()`, or `F("balance") - x` | naive `datetime.now()`; `USE_TZ`; `zoneinfo` for the provider's zone |
+| Java / Kotlin (Spring) | `BigDecimal` | `new BigDecimal(0.1)` keeps the binary error (use `BigDecimal.valueOf` or a string); `equals` compares scale (2.0 is not 2.00, use `compareTo`); always `setScale(2, RoundingMode.HALF_UP)` or the stated mode | `@Version` optimistic lock or `PESSIMISTIC_WRITE`; `@Transactional` self-invocation skips the transaction | `LocalDateTime` has no zone; use `Instant` / `ZonedDateTime` |
+| .NET | `decimal` | `Math.Round` defaults to half to even (`MidpointRounding.ToEven`); pass `AwayFromZero` when the rule is half up; EF column precision set with `HasPrecision` | concurrency token (`IsRowVersion`) or a transaction with an update lock | `DateTime.Now` vs `UtcNow`; prefer `DateTimeOffset` |
+| Go | `int64` minor units or a decimal package | `float64` money; `math.Round` rounds half away from zero | `SELECT ... FOR UPDATE` in a transaction; `-race` in tests | `time.Local` on the server; load the provider's `time.Location` |
+| PHP (Laravel) | integer minor units, `bcmath`, or a money library | float money; `round()` defaults to half up (away from zero); `decimal:2` cast returns a string | `DB::transaction` with `lockForUpdate()` | `Carbon::now()` without a zone; app timezone vs user zone |
+| Ruby (Rails) | `BigDecimal`, `money-rails` | Float money; `Float#round` rounds half away from zero | `with_lock` / `lock!`; optimistic `lock_version` | `Time.now` vs `Time.zone.now` |
+| Dart / Flutter | integers in minor units; totals from the server | `double` money in the app; `toStringAsFixed` on binary values; client-side totals that differ from the server | the app must not decide balances; check the server | `DateTime` local vs `toUtc()`; device clock changes (140) |
+| Swift (iOS) | `Decimal` / `NSDecimalNumber` | `Double` money; `NumberFormatter` rounding mode | server decides | `Date` is an instant; the display zone is the device's |
+| PostgreSQL | `numeric(p,s)` or `bigint` minor units; avoid the `money` type (it follows the locale) and `real` / `double precision` | `CHECK (balance >= 0)` missing | atomic `UPDATE ... SET balance = balance - x WHERE balance >= x`; overlapping bookings blocked by `EXCLUDE USING gist (provider_id WITH =, tstzrange(starts_at, ends_at) WITH &&)` (needs `btree_gist`) or a unique slot key | `timestamp` without time zone for instants |
+| MySQL / MariaDB | `DECIMAL(p,s)` | `FLOAT` / `DOUBLE` columns; loose `sql_mode` truncates silently | `SELECT ... FOR UPDATE`; unique key on the slot | `DATETIME` has no zone; session `time_zone` |
+| MongoDB | `Decimal128` (`NumberDecimal`) or integer minor units | doubles by default | `findOneAndUpdate` with a condition (`balance >= x`) and `$inc`; unique index on the slot | dates are UTC; display zone in the app |
+| Firestore / Firebase | integer minor units (numbers are 64-bit floats or integers) | client-side math written straight to documents | `runTransaction` or `increment()`; security rules must stop the client writing amounts or balances | Cloud Functions triggers can run twice: store the event ID (idempotency, B14) |
+
+Also check in every stack: the amount sent to the gateway is computed on the server from stored prices; the webhook handler is idempotent (event ID stored before the side effect); commission and tax rates are read from a versioned record and copied onto the order; refunds and payouts call the gateway with an idempotency key.
+**Sources**: Python `round()` half-to-even note https://docs.python.org/3/library/functions.html#round ; .NET `MidpointRounding` https://learn.microsoft.com/dotnet/api/system.midpointrounding ; PostgreSQL exclusion constraints https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-EXCLUSION and range types https://www.postgresql.org/docs/current/rangetypes.html ; PostgreSQL `money` type https://www.postgresql.org/docs/current/datatype-money.html ; Java `BigDecimal` https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html
+
 ## C. Database sheets
 
 Rule for every engine: run write tests only on a local container or staging copy with anonymised data (SKILL.md section 0). On production only read-only metadata queries (`EXPLAIN` without `ANALYZE`, catalog views, counts), through a read-only role, with a statement timeout. Container pattern for a throwaway DB: `docker run --rm -d -p 5433:5432 -e POSTGRES_PASSWORD=<generated test value> postgres:16` (generate the value; do not paste it in chat or reports).

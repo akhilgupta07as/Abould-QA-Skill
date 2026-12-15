@@ -880,6 +880,21 @@ Two different things: an in-app dispute (the platform's own resolution, `12-flow
 **Severity**: money lost on every dispute = Critical; missing hold or recovery = High; missing alert = Medium.
 **Safety**: test mode only; no contact with real banks or card networks.
 
+### 136.F Provider memberships and plan-based commission
+Gateway-side subscription checks (trial, renewal, dunning, proration, test clocks) are in 136 above; in-app store billing is 89. These are the marketplace rules on top. Example plans (an assumption): Free, commission 15 percent; Basic 9.00 per 30 days, 10 percent; Pro 29.00 per 30 days, 8 percent.
+- [ ] Commission follows the plan: on an 80.00 order, Free takes 12.00 (share 68.00), Pro takes 6.40 (share 73.60). The rate used is the one the rule names (plan at order creation or at completion); test an order created on Free and completed after the upgrade to Pro.
+- [ ] Upgrade mid-period with proration: Basic to Pro on day 15 of 30 gives credit 4.50 (9.00 x 15/30) and charge 14.50 (29.00 x 15/30), net 10.00 due now. Check the invoice, the card charge and the new commission rate from the stated moment.
+- [ ] Downgrade: takes effect at period end unless the rule says now; orders in flight keep their rate; limits of the lower plan apply then (next item).
+- [ ] Plan limits: listings, photos, featured slots: N allowed, N+1 refused; after a downgrade with more listings than allowed, which ones are hidden is stated and the provider is told.
+- [ ] Failed renewal: grace period, then benefits removed (lower commission, boost, extra listings); restored once paid; orders created during the grace period use the rate the rule names.
+- [ ] Cancel: benefits until period end; refund only if the policy says so; re-subscribe does not give a second free trial.
+- [ ] Fee collection: charged to a card, or deducted from payouts (then it is a line in the payout statement, 136.C, and cannot drive the balance negative silently).
+- [ ] Trial abuse: a new account with the same card, phone or tax ID does not get a new trial when the rule forbids it.
+- [ ] Tax and invoices for the membership fee (business tax ID, reverse charge where it applies, 141).
+**Typical bugs**: new commission rate applied to old orders; upgrade charged in full instead of prorated; benefits kept after a failed renewal; downgrade leaves too many listings live; membership fee deducted twice from a payout.
+**Severity**: wrong commission on many orders or double fee = High to Critical; limits not enforced = Medium.
+**Safety**: test mode, test clocks and test accounts only; cancel test subscriptions in cleanup.
+
 ## 137 Payment reconciliation testing
 **Goal**: Verify internal payment records match gateway/bank records, and discrepancies are detected and resolved.
 **Preconditions**: Gateway reports/API (Stripe balance transactions, payout reconciliation reports); internal ledger tables; test data set with known discrepancies.
@@ -1051,6 +1066,22 @@ Who funds each discount (platform or provider) changes the provider share: see 1
 **Typical bugs**: cap ignored; stacking order differs between quote and charge; coupon reused by parallel requests; negative total; referral paid on sign-up and abused; gift-card refund to a card; coupon lost on a free cancel.
 **Severity**: unlimited or repeatable discount, negative totals, cash-out = Critical to High; wrong cap or rounding = High; message = Low.
 **Safety**: create codes only on the test environment, tag them, delete them in cleanup.
+
+### 141.C Multi-currency marketplace (client and provider in different currencies)
+Example (tax left out to keep the arithmetic clear; the rates are made up): service priced 80.00 EUR by the provider, client pays in USD at a locked rate of 1.0850 USD per EUR = 86.80 USD; example conversion fee 1 percent = 0.87 USD.
+- [ ] Name the three currencies for every order: price currency (provider), charge currency (client), payout currency (provider's bank). Write which conversions happen and at which moment in `flows.md`.
+- [ ] Rate lock: the quote shows the rate and how long it holds; checkout after the lock expires re-quotes instead of charging the old number; the charge equals the quote to the cent.
+- [ ] Where commission is computed: on 80.00 EUR it is 8.00 EUR (share 72.00 EUR). Computed on 86.80 USD it is 8.68 USD, and converted back at a later rate of 1.0900 it becomes 7.96 EUR: 0.04 drift. One currency must be the book currency for the split; check the provider statement uses it.
+- [ ] Who pays the conversion fee (client, provider, platform) and that it is shown before payment and appears once.
+- [ ] Refunds: which rate (original or current) and which currency. At the original rate a full refund is 86.80 USD; at a current rate of 1.1000 it would be 88.00 USD. The rule must be stated and applied the same way by the app, the gateway call and the receipt. The card issuer may convert again, which the app cannot control; the receipt should say so.
+- [ ] Zero-decimal targets: 80.00 EUR at an example 162.37 JPY per EUR = 12,989.6 gives 12,990 JPY (no decimals sent to the gateway, see 141 and 136).
+- [ ] Display: "about" or "approx." labels for converted amounts; the currency code shown when the symbol is ambiguous ($); the same amount in the client's quote, receipt and email (I6).
+- [ ] Minimum charge per currency (gateway minimums differ); a price that is valid in one currency can fall under the minimum in another.
+- [ ] Changing the display currency mid-checkout does not change the charge silently; a cart with items in two currencies is refused or converted once by rule.
+- [ ] Payout in the provider's currency: the statement shows the rate and fee; a sum of shares in EUR equals the payout in EUR before the payout conversion.
+**Typical bugs**: commission computed after conversion and drifting; rate lock not enforced; conversion fee charged twice; refund at a different rate than the policy; JPY sent with decimals; receipt in a different currency than the charge.
+**Severity**: systematic wrong charge or payout = Critical; cent drift = Medium; label only = Low.
+**Safety**: test mode only; no real FX trades or cross-border payouts.
 
 ## 142 File upload/download testing
 **Goal**: Verify files upload/download reliably, securely, with correct limits, types, and storage behavior.
