@@ -1,0 +1,14 @@
+{
+  "base_url": "https://test.example.com",
+  "target_vus": 50,
+  "max_vus": 100,
+  "think_time_s": 1,
+  "p95_ms": 2000,
+  "error_rate": 0.01,
+  "allow_writes": false,
+  "headers": { "Accept": "application/json" },
+  "requests": [
+    { "name": "home", "method": "GET", "path": "/", "expect_status": 200 },
+    { "name": "product_list", "method": "GET", "path": "/api/products", "expect_status": 200 }
+  ]
+}
