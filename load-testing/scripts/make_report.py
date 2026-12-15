@@ -41,10 +41,10 @@ want = run.get("planned_seconds")
 if want and secs < want * 0.95:
     L += [f"> The run was stopped early ({secs:.0f} s of {want} s). Results cover only that period.", ""]
 L += ["## Overall", "",
-      "| Requests | Req/s | Avg ms | p90 ms | p95 ms | p99 ms | Max ms | Errors | Checks passed |",
-      "|---|---|---|---|---|---|---|---|---|",
+      "| Requests | Req/s | Avg ms | p50 ms | p90 ms | p95 ms | p99 ms | Max ms | Errors | Checks passed |",
+      "|---|---|---|---|---|---|---|---|---|---|",
       f"| {total} | {val('http_reqs', 'rate', 0):.1f} | " +
-      " | ".join(ms(val("http_req_duration", k)) for k in ("avg", "p(90)", "p(95)", "p(99)", "max")) +
+      " | ".join(ms(val("http_req_duration", k)) for k in ("avg", "med", "p(90)", "p(95)", "p(99)", "max")) +
       f" | {pct(val('http_req_failed', 'rate'))} | {pct(val('checks', 'rate'))} |", "",
       "## By request", "",
       "| Request | Avg ms | p95 ms | p99 ms | Max ms | Errors |", "|---|---|---|---|---|---|"]

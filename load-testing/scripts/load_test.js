@@ -12,6 +12,10 @@ const fill = (s) => s.replace(/\$\{(\w+)\}/g, (_, n) => {
 });
 const cfg = JSON.parse(fill(open(__ENV.CONFIG || './config.json')));
 
+if (!['local', 'staging', 'test', 'qa'].includes(cfg.environment)) {
+  throw new Error('Set "environment" to local, staging, test or qa. Load tests on production or unknown environments are not allowed.');
+}
+
 const SAFE = ['GET', 'HEAD', 'OPTIONS'];
 for (const r of cfg.requests) {
   if (!SAFE.includes((r.method || 'GET').toUpperCase()) && cfg.allow_writes !== true) {
@@ -28,15 +32,17 @@ const profiles = {
   smoke: [stage('10s', 1), stage('50s', 1)],
   load: [stage('2m', target), stage('10m', target), stage('1m', 0)],
   stress: [stage('2m', target), stage('5m', target), stage('2m', target * 1.5), stage('5m', target * 1.5),
-    stage('2m', target * 2), stage('5m', target * 2), stage('2m', 0)],
-  spike: [stage('1m', target * 0.2), stage('10s', target * 3), stage('3m', target * 3),
+    stage('2m', target * 2), stage('5m', target * 2), stage('2m', target * 3), stage('5m', target * 3),
+    stage('2m', target), stage('5m', target), stage('1m', 0)],
+  spike: [stage('1m', target * 0.2), stage('10s', target * 5), stage('3m', target * 5),
     stage('10s', target * 0.2), stage('2m', target * 0.2), stage('10s', 0)],
-  soak: [stage('5m', target), stage('2h', target), stage('5m', 0)],
+  soak: [stage('5m', target), stage('4h', target), stage('5m', 0)],
+  breakpoint: [stage('20m', max)],
 };
 if (!profiles[profile]) throw new Error(`Unknown PROFILE "${profile}"`);
 
 const thresholds = {
-  http_req_duration: [`p(95)<${cfg.p95_ms || 2000}`],
+  http_req_duration: [`p(95)<${cfg.p95_ms || 500}`],
   http_req_failed: [
     `rate<${cfg.error_rate ?? 0.01}`,
     { threshold: 'rate<0.10', abortOnFail: true, delayAbortEval: '30s' },
@@ -45,8 +51,12 @@ const thresholds = {
 };
 // per-request thresholds make k6 include a breakdown for each request
 for (const r of cfg.requests) {
-  thresholds[`http_req_duration{name:${r.name}}`] = [`p(95)<${cfg.p95_ms || 2000}`];
+  thresholds[`http_req_duration{name:${r.name}}`] = [`p(95)<${cfg.p95_ms || 500}`];
   thresholds[`http_req_failed{name:${r.name}}`] = [`rate<${cfg.error_rate ?? 0.01}`];
+}
+
+if (profile === 'breakpoint') {
+  thresholds.http_req_duration = [{ threshold: thresholds.http_req_duration[0], abortOnFail: true, delayAbortEval: '1m' }];
 }
 
 export const options = {

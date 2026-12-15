@@ -1,9 +1,10 @@
 {
   "base_url": "https://test.example.com",
+  "environment": "staging",
   "target_vus": 50,
   "max_vus": 100,
   "think_time_s": 1,
-  "p95_ms": 2000,
+  "p95_ms": 500,
   "error_rate": 0.01,
   "allow_writes": false,
   "headers": { "Accept": "application/json" },
