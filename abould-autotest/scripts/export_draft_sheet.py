@@ -13,24 +13,41 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--qa", default="qa"); ap.add_argument("--out", required=True); ap.add_argument("--title", default="QA")
     a = ap.parse_args(); qa = a.qa
-    m = json.load(open(os.path.join(qa, "merged.json")))
+    with open(os.path.join(qa, "merged.json"), encoding="utf-8") as fh:
+        m = json.load(fh)
     fnd = m["findings"]; res = m["results"]
     res = {r["case_id"]: r for r in res} if isinstance(res, list) else res
-    rows = list(csv.reader(open(os.path.join(qa, "cases.csv")))); cases = rows[1:]
+    with open(os.path.join(qa, "cases.csv"), encoding="utf-8", newline="") as fh:
+        rows = list(csv.reader(fh))
+    cases = rows[1:]
     ap_ = os.path.join(qa, "asks.jsonl")
-    asks = [json.loads(l) for l in open(ap_) if l.strip()] if os.path.exists(ap_) else []
+    if os.path.exists(ap_):
+        with open(ap_, encoding="utf-8") as fh:
+            asks = [json.loads(l) for l in fh if l.strip()]
+    else:
+        asks = []
     G = PatternFill("solid", fgColor="1C8A6A"); W = Font(color="FFFFFF", bold=True)
     sevc = {"critical": "B42318", "high": "C4500A", "medium": "9A7400", "low": "4A6FA5"}
     wb = Workbook(); wb.remove(wb.active)
 
+    import re as _re
+    _ILLEGAL_XL = _re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+    _TEXT_EXT = {".txt", ".log", ".json", ".jsonl", ".md", ".csv", ".yaml", ".yml", ".har", ".html", ".xml"}
+
+    def _xl(v):
+        return _ILLEGAL_XL.sub("", str(v)) if isinstance(v, (str, list, dict)) else v
+
     def ev(path):
         p = os.path.join(qa, path) if path else ""
-        return open(p, errors="replace").read()[:4000] if p and os.path.isfile(p) else ""
+        if p and os.path.isfile(p) and os.path.splitext(p)[1].lower() in _TEXT_EXT:
+            with open(p, encoding="utf-8", errors="replace") as fh:
+                return _ILLEGAL_XL.sub("", fh.read()[:4000])
+        return ""
 
     def sheet(name, head, data, widths):
         ws = wb.create_sheet(name); ws.append(head)
         for c in ws[1]: c.fill = G; c.font = W; c.alignment = Alignment(wrap_text=True, vertical="top")
-        for r in data: ws.append([str(x) if isinstance(x, (list, dict)) else x for x in r])
+        for r in data: ws.append([_xl(x) for x in r])
         for i, w in enumerate(widths): ws.column_dimensions[chr(65 + i)].width = w
         for row in ws.iter_rows(min_row=2):
             for c in row: c.alignment = Alignment(wrap_text=True, vertical="top")

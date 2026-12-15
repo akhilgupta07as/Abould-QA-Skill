@@ -315,7 +315,8 @@ def main(argv=None):
         wait = max(0.0, st.get(hostport, 0) + gap - time.time())
         if wait: time.sleep(wait)
         st[hostport] = time.time()
-        json.dump(st, open(rpath_state, "w"))
+        with open(rpath_state, "w", encoding="utf-8") as fh:
+            json.dump(st, fh)
 
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *args, **kw): return None
@@ -351,7 +352,8 @@ def main(argv=None):
         wait_s = max(a.backoff, float(ra) if ra.isdigit() else 0)
         with Locked(cpath_state):
             circ = read_json(cpath_state, {}); circ[hostport] = time.time() + wait_s
-            json.dump(circ, open(cpath_state, "w"))
+            with open(cpath_state, "w", encoding="utf-8") as fh:
+                json.dump(circ, fh)
         print("STOP: %s answered %d. Circuit open for %ds for ALL agents. Tell the lead." % (hostport, status, wait_s), file=sys.stderr)
         code = 5
     if a.out:

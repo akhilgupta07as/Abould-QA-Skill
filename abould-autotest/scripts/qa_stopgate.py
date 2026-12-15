@@ -501,7 +501,7 @@ def main(argv=None):
     if not (os.path.exists(os.path.join(qa, "residual.csv")) or os.path.exists(os.path.join(qa, "residual.md"))):
         r17.append({"rule": "R17", "do": "residual state list missing: qa/residual.csv (every record or setting you left on the target, why, who clears it)"})
     reg = os.path.join(qa, "regression"); nr = os.path.join(qa, "regression_not_run.txt")
-    if not (os.path.isdir(reg) and os.listdir(reg)) and not (os.path.exists(nr) and len(open(nr, errors="replace").read()) >= 40):
+    if not (os.path.isdir(reg) and os.listdir(reg)) and not (os.path.exists(nr) and len(open(nr, encoding="utf-8", errors="replace").read()) >= 40):
         r17.append({"rule": "R17", "do": "no regression suite: run gen_regression.py (fill the 'regression' block on results) or write qa/regression_not_run.txt (40+ characters: why, e.g. no CI reachability)"})
     if os.path.isdir(os.path.join(qa, ".auth")):
         r17.append({"rule": "R17", "do": "qa/.auth still exists: delete saved sessions at the end (SKILL 10.6)"})

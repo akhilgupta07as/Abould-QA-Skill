@@ -12,7 +12,8 @@ CMD = "python3 -I %s" % os.path.join(HERE, "stop_hook.py")
 
 def has_hook(path):
     try:
-        d = json.load(open(path))
+        with open(path, encoding="utf-8") as fh:
+            d = json.load(fh)
     except Exception:
         return False
     for g in (d.get("hooks", {}) or {}).get("Stop", []) or []:
@@ -25,7 +26,8 @@ def install(path):
     d = {}
     if os.path.exists(path):
         try:
-            d = json.load(open(path))
+            with open(path, encoding="utf-8") as fh:
+                d = json.load(fh)
         except Exception:
             print("cannot parse %s: fix it by hand first" % path); return False
         shutil.copy(path, path + ".bak")
@@ -33,7 +35,8 @@ def install(path):
         print("already installed: " + path); return True
     d.setdefault("hooks", {}).setdefault("Stop", []).append({"hooks": [{"type": "command", "command": CMD}]})
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    json.dump(d, open(path, "w"), indent=2)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(d, fh, indent=2)
     print("installed: " + path); return True
 
 def main():

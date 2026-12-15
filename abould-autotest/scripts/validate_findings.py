@@ -115,7 +115,10 @@ def main(argv=None):
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     try:
-        fs = json.load(open(a.schema)); rs = json.load(open(a.results_schema))
+        with open(a.schema, encoding="utf-8") as fh:
+            fs = json.load(fh)
+        with open(a.results_schema, encoding="utf-8") as fh:
+            rs = json.load(fh)
     except Exception as e:  # noqa
         print("cannot read schema: %s" % e, file=sys.stderr); return 2
     for p_ in a.paths:

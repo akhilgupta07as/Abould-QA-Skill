@@ -70,3 +70,6 @@ The "may I stop now?" gate. Exit 0 DONE, 10 OWNER_ONLY (send one batched ask), 1
 
 ## gen_regression.py
 Turns findings and passing results that carry a `regression` block into Python API tests, Playwright specs, Maestro flows and a GitHub Actions workflow.
+
+## qa_web.py
+Guarded Playwright runner helper: reads `qa/project.yaml`, enforces host allow-list, production read-only, fence list, and E3 read-only at `context.route`, injects `qa_browser_guard.js`, logs to `qa/ledger.jsonl`, and captures screenshots, optional video, console/page/HTTP errors, and basic DOM/a11y checks as JSON. Exit 0 ok, 2 refused by policy, 6 Playwright missing.

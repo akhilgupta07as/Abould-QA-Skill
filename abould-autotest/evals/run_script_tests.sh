@@ -420,6 +420,39 @@ chk "typeplan skips code types, na mobile types, plans functional" $? 0
 $TP resolve --qa $TQ/qa --no 1 --status na --note x >/dev/null 2>&1; chk "na needs a real note" $? 2
 $TP resolve --qa $TQ/qa --no 1 --status skipped --reason bogus >/dev/null 2>&1; chk "skip needs a valid reason code" $? 2
 $TP status --qa $TQ/qa >/dev/null; chk "typeplan status lists the open types (exit 1)" $? 1
+# PDF, Excel, UTF-8 & qa_web.py
+echo "## qa_report_pdf.py, export_draft_sheet.py & qa_web.py"
+RQ=$T/rep; mkdir -p $RQ/qa/evidence
+python3 - <<PYEOF
+import json
+m={"findings":[{"id":"F-UTF-001","severity":"high","status":"confirmed","classification":"product_defect","area":"auth","type":"auth","title":"UTF-8 check — “smart quotes”","where":{"url":"http://127.0.0.1:8765/login"},"steps":["Open /login — test"],"expected":"Reject","actual":"Accepted — failed","simple_explanation":"Bad auth check.","fix":"Enforce auth.","evidence":[{"kind":"screenshot","path":"evidence/ok.png"}],"repro":{"attempts":2,"passes":2}}],"results":[{"case_id":"AUTH-USR-001","status":"pass","actual":"Verified login — ok","evidence":[{"text":"x"*65}],"pass":1,"ts":"2026-12-13T10:00:00Z"}],"conflicts":[]}
+json.dump(m, open("$RQ/qa/merged.json","w",encoding="utf-8"), ensure_ascii=False)
+open("$RQ/qa/cases.csv","w",encoding="utf-8").write("case_id,module,screen,role,title,preconditions,steps,test_data,expected,priority,req_ref,inv_ref,flow_ref,case_kind\nAUTH-USR-001,auth,/login,user,Login — check,none,Open — click,none,OK,P0,R-001,I-001,FL-01,e2e\n")
+open("$RQ/qa/coverage.json","w",encoding="utf-8").write(json.dumps({"types_run":["auth"],"p0":{"tested":1,"total":1,"failed":0},"p1":{"tested":1,"total":1,"failed":0}}))
+open("$RQ/qa/project.yaml","w",encoding="utf-8").write("name: DemoApp\nclient: Acme\nenv_class: E0\nallowed_hosts: [127.0.0.1:$PORT]\n")
+import base64
+open("$RQ/qa/evidence/ok.png","wb").write(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="))
+PYEOF
+$PY $S/build_report_skeleton.py --merged $RQ/qa/merged.json --coverage $RQ/qa/coverage.json --out $RQ/qa/report_data.json >/dev/null; chk "skeleton handles UTF-8 merged.json" $? 0
+if python3 -c "import openpyxl" 2>/dev/null; then
+  $PY $S/export_draft_sheet.py --qa $RQ/qa --out $RQ/qa/draft.xlsx --title "Acme — UTF-8" >/dev/null 2>&1; chk "export_draft_sheet writes xlsx with UTF-8" $? 0
+fi
+if python3 -c "import reportlab, openpyxl, PIL" 2>/dev/null; then
+  QA_GATE_OK=1 $PY $S/qa_report_pdf.py --merged $RQ/qa/merged.json --data $RQ/qa/report_data.json --project $RQ/qa/project.yaml --cases $RQ/qa/cases.csv --evidence-root $RQ/qa --out $RQ/qa/report.pdf --xlsx $RQ/qa/full.xlsx --strict >/dev/null 2>&1; chk "qa_report_pdf builds PDF + xlsx (--strict)" $? 0
+  test -s $RQ/qa/report.pdf; chk "PDF file is non-empty" $? 0
+  test -s $RQ/qa/full.xlsx; chk "XLSX file is non-empty" $? 0
+fi
+$PY $S/qa_web.py --url https://evil.example.test/ --config $RQ/qa/project.yaml >/dev/null 2>&1; chk "qa_web refuses non-allowlisted host (exit 2)" $? 2
+if python3 -c "import playwright" 2>/dev/null; then
+  (python3 sample-app/app.py --port 8769 >/dev/null 2>&1 & APP2=$!; trap "kill $APP2 2>/dev/null || true" EXIT
+   sleep 1
+   sed "s/:$PORT/:8769/" $RQ/qa/project.yaml > $RQ/qa/p2.yaml
+   $PY $S/qa_web.py --url http://127.0.0.1:8769/ --config $RQ/qa/p2.yaml --screenshot $RQ/qa/evidence/web.png --ledger $RQ/qa/ledger.jsonl --out $RQ/qa/web.json >/dev/null 2>&1; rc=$?
+   kill $APP2 2>/dev/null || true; wait $APP2 2>/dev/null || true
+   exit $rc)
+  chk "qa_web captures local page + screenshot" $? 0
+  test -s $RQ/qa/evidence/web.png; chk "qa_web screenshot created" $? 0
+fi
 rm -f ./.qa_active
 echo "TOTAL checks: $n, failed: $fails"
 rm -rf "$T"

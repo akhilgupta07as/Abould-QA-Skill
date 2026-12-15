@@ -60,7 +60,8 @@ def main():
         if n in DECIDE and mode == "auto": mode = "decide"
         out.append({"no": n, "name": names[n], "group": groups[n], "needs": needs, "mode": mode,
                     "blackbox_substitute": blackbox, "platform": platform, "writes": writes})
-    json.dump({"version": 1, "count": len(out), "types": out}, open(a.out, "w"), indent=1, ensure_ascii=False)
+    with open(a.out, "w", encoding="utf-8") as fh:
+        json.dump({"version": 1, "count": len(out), "types": out}, fh, indent=1, ensure_ascii=False)
     print("wrote %s (%d types)" % (a.out, len(out)))
     return 0
 
