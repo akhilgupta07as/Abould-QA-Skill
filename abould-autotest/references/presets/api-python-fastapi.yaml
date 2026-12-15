@@ -1,0 +1,40 @@
+# Starter preset: Python / FastAPI + Postgres
+# Copy to qa/project.yaml and fill project name, client, URLs, and allowed_hosts.
+project:
+  name: ""
+  client: ""
+  platforms: [backend]
+
+inputs:
+  url: yes
+  code: yes
+  mobile_build: no
+  prd: no
+  test_accounts: yes
+  backend_access: yes
+  ci: yes
+
+stack:
+  languages: [python]
+  frontend: []
+  mobile: []
+  backend: [fastapi]
+  databases: [postgresql]
+  orm: [sqlalchemy]
+  hosting: [docker]
+  payments: []
+
+env_class: E1
+allowed_hosts: []
+production_hosts: []
+fence_list: [/dev, /simulate, /reset, /seed, /debug, /cron]
+approved_fenced: []
+allowed_writes: []
+rate_limits:
+  per_second: 5
+budget:
+  max_parallel_testers: 2
+  max_cases_per_packet: 40
+  max_packets_per_session: 12
+run_mode: "audit"
+ai_features: {used: false}

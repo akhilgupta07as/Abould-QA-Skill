@@ -49,7 +49,8 @@ def main(argv=None):
     ap.add_argument("--merged", required=True); ap.add_argument("--coverage"); ap.add_argument("--ledger")
     ap.add_argument("--area-cap", type=int, default=40); ap.add_argument("--out")
     a = ap.parse_args(argv)
-    m = json.load(open(a.merged))
+    with open(a.merged, encoding="utf-8") as fh:
+        m = json.load(fh)
     F = m.get("findings", [])
     live = [f for f in F if f.get("status") != "dropped"]
     pd = [f for f in live if f.get("classification", "product_defect") == "product_defect"]
@@ -69,7 +70,11 @@ def main(argv=None):
     g = grade(score, has_crit)
 
     # scorecard by type
-    cov = json.load(open(a.coverage)) if a.coverage else None
+    if a.coverage:
+        with open(a.coverage, encoding="utf-8") as fh:
+            cov = json.load(fh)
+    else:
+        cov = None
     types_run = set((cov or {}).get("types_run", []))
     by_type = collections.defaultdict(list)
     for f in open_conf:
@@ -166,7 +171,9 @@ def main(argv=None):
     }
     s = json.dumps(out, indent=2)
     if a.out:
-        open(a.out, "w").write(s + "\n"); print("wrote %s (verdict %s, score %d %s)" % (a.out, verdict, score, g))
+        with open(a.out, "w", encoding="utf-8") as fh:
+            fh.write(s + "\n")
+        print("wrote %s (verdict %s, score %d %s)" % (a.out, verdict, score, g))
     else:
         print(s)
     return 0

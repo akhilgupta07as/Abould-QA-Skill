@@ -16,11 +16,12 @@ key=value / "key": "value" pairs whose key looks secret, URL userinfo and secret
 card-like numbers (Luhn valid, or 4-4-4-4 style groups). JSON is walked so values under secret-like keys are masked
 whatever they look like. Masking keeps at most the first 4 characters of a secret (SKILL.md rule 8).
 """
-import argparse, collections, json, os, re, sys
+import argparse, collections, json, os, re, shutil, subprocess, sys
 
 SECRET_KEY = re.compile(r"(?i)(pass(word|wd)?|pwd|secret|token|api[_-]?key|apikey|auth(orization)?|cookie|set-cookie|"
                         r"private[_-]?key|client[_-]?secret|access[_-]?key|session(id)?|otp|pin|cvv|cvc|bearer)")
 TEXT_EXT = {".json", ".jsonl", ".md", ".txt", ".csv", ".log", ".yaml", ".yml", ".har", ".html", ".xml", ".env", ".ini", ".cfg", ".sh", ".py", ".js", ".mjs", ".ts"}
+IMG_EXT = {".png", ".jpg", ".jpeg", ".webp"}
 
 
 def mask(s, keep=4):
@@ -119,14 +120,14 @@ class Scrubber:
         return o
 
 
-def iter_files(paths):
+def iter_files(paths, exts=TEXT_EXT):
     for p in paths:
         if os.path.isdir(p):
             for root, _d, names in os.walk(p):
                 for n in sorted(names):
-                    if os.path.splitext(n)[1].lower() in TEXT_EXT:
+                    if os.path.splitext(n)[1].lower() in exts:
                         yield os.path.join(root, n), os.path.relpath(os.path.join(root, n), p)
-        elif os.path.isfile(p):
+        elif os.path.isfile(p) and (exts is TEXT_EXT or os.path.splitext(p)[1].lower() in exts):
             yield p, os.path.basename(p)
 
 
@@ -154,6 +155,8 @@ def main(argv=None):
     ap.add_argument("--out"); ap.add_argument("--inplace", action="store_true")
     ap.add_argument("--check", action="store_true"); ap.add_argument("--report", action="store_true")
     ap.add_argument("--keep-email-domain", action="append", default=[])
+    ap.add_argument("--check-images", action="store_true", help="OCR-scan screenshots via tesseract if installed")
+    ap.add_argument("--require-ocr", action="store_true", help="fail (exit 2) if --check-images is set and tesseract is missing")
     a = ap.parse_args(argv)
     sc = Scrubber(a.keep_email_domain)
     if a.paths == ["-"]:
@@ -168,13 +171,32 @@ def main(argv=None):
         if n: per_file[rel] = n
         if a.check: continue
         if a.inplace:
-            open(path, "w", encoding="utf-8").write(new)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(new)
         else:
             dst = os.path.join(a.out, rel); os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
-            open(dst, "w", encoding="utf-8").write(new)
+            with open(dst, "w", encoding="utf-8") as fh:
+                fh.write(new)
+    ocr_status = "not_requested"
+    if a.check_images:
+        tess = shutil.which("tesseract")
+        if not tess:
+            ocr_status = "skipped (tesseract not installed)"
+            if a.require_ocr:
+                print("tesseract is required for --require-ocr", file=sys.stderr)
+                return 2
+        else:
+            ocr_status = "ok"
+            for path, rel in iter_files(a.paths, IMG_EXT):
+                r = subprocess.run([tess, path, "stdout"], capture_output=True, text=True, check=False)
+                if r.returncode == 0 and r.stdout:
+                    before = sum(sc.counts.values())
+                    sc.text(r.stdout)
+                    n = sum(sc.counts.values()) - before
+                    if n: per_file[rel + " (ocr)"] = n
     total = sum(sc.counts.values())
     if a.report or a.check:
-        print(json.dumps({"total": total, "by_kind": dict(sc.counts), "by_file": per_file}, indent=2))
+        print(json.dumps({"total": total, "by_kind": dict(sc.counts), "by_file": per_file, "ocr": ocr_status}, indent=2))
     if a.check:
         return 1 if total else 0
     return 0

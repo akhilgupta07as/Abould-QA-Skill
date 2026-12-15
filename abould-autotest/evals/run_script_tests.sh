@@ -3,6 +3,7 @@
 # Localhost only. Usage: bash run_script_tests.sh [> results.md]
 cd "$(dirname "$0")" || exit 1
 S=../scripts; FX=fixtures; T=$(mktemp -d); PORT=8765; fails=0; n=0
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) T=$(cygpath -m "$T") ;; esac
 PY="python3 -I"
 chk(){ n=$((n+1)); if [ "$2" = "$3" ]; then echo "PASS $1 (got $2)"; else echo "FAIL $1 (expected $3, got $2)"; fails=$((fails+1)); fi; }
 has(){ n=$((n+1)); if echo "$3" | grep -q -- "$2"; then echo "PASS $1"; else echo "FAIL $1 (missing: $2)"; fails=$((fails+1)); fi; }
@@ -90,7 +91,7 @@ $Q --allow prod.example.test --read-only POST https://prod.example.test/ >/dev/n
 $Q --allow prod.example.test --read-only --dry-run GET https://prod.example.test/ >/dev/null 2>&1; chk "production GET passes policy (dry run, nothing sent)" $? 0
 $Q GET http://127.0.0.1:$PORT/api/admin/billing/charge >/dev/null 2>&1; chk "fence list blocks" $? 2
 $Q POST http://127.0.0.1:$PORT/api/_reset >/dev/null 2>&1; chk "risky word 'reset' blocks on E1" $? 2
-$Q --approve-fenced /api/_reset --undo "none, test helper" POST http://127.0.0.1:$PORT/api/_reset >/dev/null 2>&1; chk "approval lets one risky path through" $? 0
+MSYS2_ARG_CONV_EXCL="/api/" $Q --approve-fenced /api/_reset --undo "none, test helper" POST http://127.0.0.1:$PORT/api/_reset >/dev/null 2>&1; chk "approval lets one risky path through" $? 0
 $Q POST http://127.0.0.1:$PORT/api/login --data '{}' >/dev/null 2>&1; chk "write without --undo refused" $? 2
 $Q --env-class E2 --undo x POST http://127.0.0.1:$PORT/api/profile --data '{}' >/dev/null 2>&1; chk "E2 write not on allowed list refused" $? 2
 $Q --env-class E3 --undo x --allowed-write "POST /api/login" POST http://127.0.0.1:$PORT/api/login --data '{}' >/dev/null 2>&1; chk "E3 write refused even when listed (E3 is read only)" $? 2
@@ -215,7 +216,13 @@ LG="$PY $PWD/$S/qa_login.py"; ( cd $T/lg
 chk "store credentials" "$(cat $T/lg/rc1)" 0; chk "auto login works on E1" "$(cat $T/lg/rc2)" 0
 has "login output masks token" "masked" "$(cat $T/lg/out1.txt)"; hasnt "login output hides password" "alice-demo-pw" "$(cat $T/lg/out1.txt)"
 has "header is a bearer line" "Authorization: Bearer" "$(cat $T/lg/hdr.txt)"
-chk "session file is owner-only" "$(stat -c %a $T/lg/qa/.auth/customer.json 2>/dev/null || stat -f %Lp $T/lg/qa/.auth/customer.json)" 600
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    acl=$(icacls "$(cygpath -w "$T/lg/qa/.auth/customer.json")" 2>/dev/null | grep -c ":(F)")
+    chk "session file is owner-only" "$acl" 1 ;;
+  *)
+    chk "session file is owner-only" "$(stat -c %a $T/lg/qa/.auth/customer.json 2>/dev/null || stat -f %Lp $T/lg/qa/.auth/customer.json)" 600 ;;
+esac
 chk "missing credentials exit 3" "$(cat $T/lg/rc4)" 3; chk "wrong password exit 4" "$(cat $T/lg/rc5)" 4
 chk "E3 refused exit 2" "$(cat $T/lg/rc6)" 2
 n=$((n+1)); if grep -q "alice-demo-pw" $T/lg/qa/ledger.jsonl 2>/dev/null; then echo "FAIL ledger holds password"; fails=$((fails+1)); else echo "PASS ledger holds no password"; fi
@@ -413,6 +420,69 @@ chk "typeplan skips code types, na mobile types, plans functional" $? 0
 $TP resolve --qa $TQ/qa --no 1 --status na --note x >/dev/null 2>&1; chk "na needs a real note" $? 2
 $TP resolve --qa $TQ/qa --no 1 --status skipped --reason bogus >/dev/null 2>&1; chk "skip needs a valid reason code" $? 2
 $TP status --qa $TQ/qa >/dev/null; chk "typeplan status lists the open types (exit 1)" $? 1
+# PDF, Excel, UTF-8 & qa_web.py
+echo "## qa_report_pdf.py, export_draft_sheet.py & qa_web.py"
+RQ=$T/rep; mkdir -p $RQ/qa/evidence
+python3 - <<PYEOF
+import json
+m={"findings":[{"id":"F-UTF-001","severity":"high","status":"confirmed","classification":"product_defect","area":"auth","type":"auth","title":"UTF-8 check — “smart quotes”","where":{"url":"http://127.0.0.1:8765/login"},"steps":["Open /login — test"],"expected":"Reject","actual":"Accepted — failed","simple_explanation":"Bad auth check.","fix":"Enforce auth.","evidence":[{"kind":"screenshot","path":"evidence/ok.png"}],"repro":{"attempts":2,"passes":2}}],"results":[{"case_id":"AUTH-USR-001","status":"pass","actual":"Verified login — ok","evidence":[{"text":"x"*65}],"pass":1,"ts":"2026-12-13T10:00:00Z"}],"conflicts":[]}
+json.dump(m, open("$RQ/qa/merged.json","w",encoding="utf-8"), ensure_ascii=False)
+open("$RQ/qa/cases.csv","w",encoding="utf-8").write("case_id,module,screen,role,title,preconditions,steps,test_data,expected,priority,req_ref,inv_ref,flow_ref,case_kind\nAUTH-USR-001,auth,/login,user,Login — check,none,Open — click,none,OK,P0,R-001,I-001,FL-01,e2e\n")
+open("$RQ/qa/coverage.json","w",encoding="utf-8").write(json.dumps({"types_run":["auth"],"p0":{"tested":1,"total":1,"failed":0},"p1":{"tested":1,"total":1,"failed":0}}))
+open("$RQ/qa/project.yaml","w",encoding="utf-8").write("name: DemoApp\nclient: Acme\nenv_class: E0\nallowed_hosts: [127.0.0.1:$PORT]\n")
+import base64
+open("$RQ/qa/evidence/ok.png","wb").write(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="))
+PYEOF
+$PY $S/build_report_skeleton.py --merged $RQ/qa/merged.json --coverage $RQ/qa/coverage.json --out $RQ/qa/report_data.json >/dev/null; chk "skeleton handles UTF-8 merged.json" $? 0
+if python3 -c "import openpyxl" 2>/dev/null; then
+  $PY $S/export_draft_sheet.py --qa $RQ/qa --out $RQ/qa/draft.xlsx --title "Acme — UTF-8" >/dev/null 2>&1; chk "export_draft_sheet writes xlsx with UTF-8" $? 0
+fi
+if python3 -c "import reportlab, openpyxl, PIL" 2>/dev/null; then
+  QA_GATE_OK=1 $PY $S/qa_report_pdf.py --merged $RQ/qa/merged.json --data $RQ/qa/report_data.json --project $RQ/qa/project.yaml --cases $RQ/qa/cases.csv --evidence-root $RQ/qa --out $RQ/qa/report.pdf --xlsx $RQ/qa/full.xlsx --strict >/dev/null 2>&1; chk "qa_report_pdf builds PDF + xlsx (--strict)" $? 0
+  test -s $RQ/qa/report.pdf; chk "PDF file is non-empty" $? 0
+  test -s $RQ/qa/full.xlsx; chk "XLSX file is non-empty" $? 0
+fi
+$PY $S/qa_web.py --url https://evil.example.test/ --config $RQ/qa/project.yaml >/dev/null 2>&1; chk "qa_web refuses non-allowlisted host (exit 2)" $? 2
+if python3 -c "import playwright" 2>/dev/null; then
+  python3 sample-app/app.py --port 8769 >/dev/null 2>&1 & APP2=$!
+  sleep 1.5
+  sed "s/:$PORT/:8769/" $RQ/qa/project.yaml > $RQ/qa/p2.yaml
+  $PY $S/qa_web.py --url http://127.0.0.1:8769/health --config $RQ/qa/p2.yaml --screenshot $RQ/qa/evidence/web.png --ledger $RQ/qa/ledger.jsonl --out $RQ/qa/web.json >/dev/null 2>&1; chk "qa_web captures local page" $? 0
+  printf '[{"do":"goto","url":"/health"},{"do":"assert_text","text":"ok"},{"do":"assert_url","contains":"/health"}]\n' > $RQ/qa/steps_ok.json
+  $PY $S/qa_web.py --url http://127.0.0.1:8769/health --config $RQ/qa/p2.yaml --steps $RQ/qa/steps_ok.json --video-dir $RQ/qa/vid >/dev/null 2>&1; chk "qa_web steps pass (exit 0)" $? 0
+  printf '[{"do":"goto","url":"/health"},{"do":"assert_text","text":"DOES_NOT_EXIST_999"}]\n' > $RQ/qa/steps_bad.json
+  $PY $S/qa_web.py --url http://127.0.0.1:8769/health --config $RQ/qa/p2.yaml --steps $RQ/qa/steps_bad.json >/dev/null 2>&1; chk "qa_web failed assert exits 1" $? 1
+  kill $APP2 2>/dev/null || true; wait $APP2 2>/dev/null || true
+  test -s $RQ/qa/evidence/web.png; chk "qa_web screenshot created" $? 0
+  ls $RQ/qa/vid/*.webm >/dev/null 2>&1; chk "qa_web video recorded (.webm)" $? 0
+fi
+# qa_static.py, scrub --check-images, presets
+echo "## qa_static.py, scrub OCR & presets"
+ST=$T/stat; mkdir -p $ST/repo $ST/qa
+printf 'API_KEY=ghp_1234567890abcdefghijklmnopqrstuvwx\n' > $ST/repo/leak.env
+$PY $S/qa_static.py --repo $ST/repo --qa $ST/qa --run-id QA-20261215-01 --commit abc1234 >/dev/null 2>&1; chk "qa_static runs cleanly" $? 0
+$PY $S/validate_findings.py $ST/qa/findings/code-review.json >/dev/null 2>&1; chk "qa_static findings validate against T1 schema" $? 0
+if command -v gitleaks >/dev/null 2>&1; then
+  $PY $S/scrub.py $ST/qa/findings/code-review.json --check >/dev/null 2>&1; chk "qa_static masks detected secrets before saving" $? 0
+fi
+$PY $S/scrub.py $RQ/qa/evidence --check --check-images >/dev/null 2>&1; chk "scrub --check-images runs cleanly" $? 0
+if ! command -v tesseract >/dev/null 2>&1; then
+  $PY $S/scrub.py $RQ/qa/evidence --check --check-images --require-ocr >/dev/null 2>&1; chk "scrub --require-ocr exits 2 when tesseract missing" $? 2
+fi
+python3 - <<PYEOF
+import glob, sys
+sys.path.insert(0, "$S")
+from qa_http import parse_yaml
+ps = sorted(glob.glob("../references/presets/*.yaml"))
+assert len(ps) >= 4, ps
+for p in ps:
+    d = parse_yaml(open(p, encoding="utf-8").read())
+    assert d.get("env_class") == "E1" and isinstance(d.get("fence_list"), list), p
+fast = [p for p in ps if "fast-smoke.yaml" in p]
+assert fast and parse_yaml(open(fast[0], encoding="utf-8").read()).get("run_mode") == "quick_p0"
+print("ok")
+PYEOF
+chk "stack presets parse cleanly" $? 0
 rm -f ./.qa_active
 echo "TOTAL checks: $n, failed: $fails"
 rm -rf "$T"

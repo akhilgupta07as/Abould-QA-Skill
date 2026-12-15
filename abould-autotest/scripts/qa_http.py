@@ -47,6 +47,10 @@ try:
     import fcntl
 except ImportError:  # windows
     fcntl = None
+try:
+    import msvcrt
+except ImportError:
+    msvcrt = None
 
 SAFE = ("GET", "HEAD")
 RISKY = re.compile(r"(?i)(?<![a-z0-9])(dev|simulate|reset|trigger|cron|seed|debug|test)(?![a-z0-9])")
@@ -141,21 +145,47 @@ def mask_url(u):
 
 
 class Locked:
+    """Cross-platform advisory file lock (fcntl on POSIX, msvcrt on Windows)."""
+
     def __init__(self, path):
         self.path = path; self.fh = None
+
     def __enter__(self):
         os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
-        self.fh = open(self.path + ".lock", "a")
-        if fcntl: fcntl.flock(self.fh, fcntl.LOCK_EX)
+        self.fh = open(self.path + ".lock", "a+")
+        if fcntl:
+            fcntl.flock(self.fh, fcntl.LOCK_EX)
+        elif msvcrt:
+            deadline = time.monotonic() + 30.0
+            while True:
+                try:
+                    self.fh.seek(0)
+                    msvcrt.locking(self.fh.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise
+                    time.sleep(0.02)
         return self
+
     def __exit__(self, *a):
-        if fcntl: fcntl.flock(self.fh, fcntl.LOCK_UN)
-        self.fh.close()
+        try:
+            if fcntl:
+                fcntl.flock(self.fh, fcntl.LOCK_UN)
+            elif msvcrt:
+                try:
+                    self.fh.seek(0)
+                    msvcrt.locking(self.fh.fileno(), msvcrt.LK_UNLCK, 1)
+                except OSError:
+                    pass
+        finally:
+            self.fh.close()
 
 
 def read_json(path, default):
     try:
-        return json.load(open(path))
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
     except Exception:  # noqa
         return default
 
@@ -285,7 +315,8 @@ def main(argv=None):
         wait = max(0.0, st.get(hostport, 0) + gap - time.time())
         if wait: time.sleep(wait)
         st[hostport] = time.time()
-        json.dump(st, open(rpath_state, "w"))
+        with open(rpath_state, "w", encoding="utf-8") as fh:
+            json.dump(st, fh)
 
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *args, **kw): return None
@@ -321,7 +352,8 @@ def main(argv=None):
         wait_s = max(a.backoff, float(ra) if ra.isdigit() else 0)
         with Locked(cpath_state):
             circ = read_json(cpath_state, {}); circ[hostport] = time.time() + wait_s
-            json.dump(circ, open(cpath_state, "w"))
+            with open(cpath_state, "w", encoding="utf-8") as fh:
+                json.dump(circ, fh)
         print("STOP: %s answered %d. Circuit open for %ds for ALL agents. Tell the lead." % (hostport, status, wait_s), file=sys.stderr)
         code = 5
     if a.out:

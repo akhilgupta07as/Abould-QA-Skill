@@ -32,7 +32,8 @@ def main():
             if os.path.exists(mk):
                 marker = True
                 try:
-                    p = open(mk).read().strip()
+                    with open(mk, encoding="utf-8") as fh:
+                        p = fh.read().strip()
                 except OSError:
                     p = "qa"
                 cand = p if os.path.isabs(p) else os.path.join(d, p)
@@ -67,7 +68,8 @@ def main():
                     pass
             return 0
         try:
-            open(bflag, "w").write("1")
+            with open(bflag, "w", encoding="utf-8") as fh:
+                fh.write("1")
         except OSError:
             pass
         sys.stderr.write("STOP GATE: the session budget is reached. Write ONE final message: say plainly the run is NOT finished, what was done, and how to resume (qa_runner.py next --agent NAME). Then you may stop.\n")
@@ -89,14 +91,16 @@ def main():
     n = len(work)
     cp = os.path.join(qa, ".stophook_count")
     try:
-        last = json.load(open(cp))
+        with open(cp, encoding="utf-8") as fh:
+            last = json.load(fh)
     except (OSError, ValueError):
         last = {"blocks": 0, "best": n}
     if n < last.get("best", n):
         last = {"blocks": 0, "best": n}
     last["blocks"] = last.get("blocks", 0) + 1
     try:
-        json.dump(last, open(cp, "w"))
+        with open(cp, "w", encoding="utf-8") as fh:
+            json.dump(last, fh)
     except OSError:
         pass
     lines = ["STOP GATE: %d items of testing work remain. Do not end the turn and do not ask the owner. Do these now:" % n]
@@ -109,7 +113,8 @@ def main():
     if last["blocks"] > 40:
         flag = os.path.join(qa, ".handoff_given")
         try:
-            open(os.path.join(qa, "OWNER_HANDOFF.txt"), "w").write("\n".join(lines) + "\n")
+            with open(os.path.join(qa, "OWNER_HANDOFF.txt"), "w", encoding="utf-8") as fh:
+                fh.write("\n".join(lines) + "\n")
         except OSError:
             pass
         if os.path.exists(flag):
@@ -120,7 +125,8 @@ def main():
                     pass
             return 0
         try:
-            open(flag, "w").write("1")
+            with open(flag, "w", encoding="utf-8") as fh:
+                fh.write("1")
         except OSError:
             pass
         sys.stderr.write("STOP GATE: 40 attempts without progress. Write ONE final message listing these %d open items, each with why it is stuck and what unblocks it (qa/OWNER_HANDOFF.txt). Say plainly that the run is NOT finished. Then you may stop.\n" % n)

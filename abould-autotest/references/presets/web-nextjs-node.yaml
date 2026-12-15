@@ -1,0 +1,41 @@
+# Starter preset: Next.js / React + Node API + Postgres
+# Copy to qa/project.yaml and fill project name, client, URLs, and allowed_hosts.
+project:
+  name: ""
+  client: ""
+  platforms: [web, backend]
+
+inputs:
+  url: yes
+  code: yes
+  mobile_build: no
+  prd: no
+  test_accounts: yes
+  backend_access: no
+  ci: yes
+
+stack:
+  languages: [typescript]
+  frontend: [next, react]
+  mobile: []
+  backend: [node-express]
+  databases: [postgresql]
+  orm: [prisma]
+  hosting: [vercel]
+  payments: [stripe]
+
+env_class: E1
+allowed_hosts: []
+production_hosts: []
+fence_list: [/api/dev, /api/seed, /api/reset, /api/debug, /api/cron]
+approved_fenced: []
+allowed_writes: []
+rate_limits:
+  auth: "20 per 15 min per IP"
+  per_second: 2
+budget:
+  max_parallel_testers: 2
+  max_cases_per_packet: 40
+  max_packets_per_session: 12
+run_mode: "audit"
+ai_features: {used: false}
