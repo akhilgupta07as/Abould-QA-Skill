@@ -474,10 +474,12 @@ import glob, sys
 sys.path.insert(0, "$S")
 from qa_http import parse_yaml
 ps = sorted(glob.glob("../references/presets/*.yaml"))
-assert len(ps) == 3, ps
+assert len(ps) >= 4, ps
 for p in ps:
     d = parse_yaml(open(p, encoding="utf-8").read())
     assert d.get("env_class") == "E1" and isinstance(d.get("fence_list"), list), p
+fast = [p for p in ps if "fast-smoke.yaml" in p]
+assert fast and parse_yaml(open(fast[0], encoding="utf-8").read()).get("run_mode") == "quick_p0"
 print("ok")
 PYEOF
 chk "stack presets parse cleanly" $? 0

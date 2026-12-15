@@ -1,0 +1,33 @@
+# Fast, low-credit preset: P0 smoke + guarded batch scripts, minimal subagent overhead.
+# Copy to qa/project.yaml for fast daily checks. Use run_mode: audit for full release audits.
+project:
+  name: ""
+  client: ""
+  platforms: [web, backend]
+
+inputs:
+  url: yes
+  code: yes
+  mobile_build: no
+  prd: no
+  test_accounts: yes
+  backend_access: no
+  ci: no
+
+env_class: E1
+allowed_hosts: []
+production_hosts: []
+fence_list: [/dev, /simulate, /reset, /seed, /debug, /cron]
+approved_fenced: []
+allowed_writes: []
+rate_limits:
+  per_second: 5
+budget:
+  max_parallel_testers: 1
+  max_cases_per_packet: 20
+  max_tool_calls_per_packet: 60
+  max_minutes_per_packet: 15
+  max_packets_per_session: 4
+  model_per_tier: {tier1: "none", tier2: "flash", tier3: "flash-then-strong-for-verifier"}
+run_mode: "quick_p0"
+ai_features: {used: false}
