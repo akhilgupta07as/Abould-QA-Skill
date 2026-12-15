@@ -287,3 +287,7 @@ file	section	title	start	end
 12-flow-based-case-design.md	9	Lead self-review questions (answer all, in `qa/case-review.md`, before cases are accepted)	178	191
 12-flow-based-case-design.md	10	Sources (checked at the time of writing; thresholds and examples here are defaults, not law)	192	201
 01-functional-process-specialized.md	182	Build verification testing (BVT)	1446	1466
+01-functional-process-specialized.md	183	Account lifecycle testing	1467	1484
+01-functional-process-specialized.md	184	Multi-tab and multi-device session testing	1485	1502
+01-functional-process-specialized.md	185	In-app notification testing	1503	1520
+01-functional-process-specialized.md	186	Broken-link and dead-end crawl	1521	1537

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 182,
+ "count": 186,
  "types": [
   {
    "no": 1,
@@ -2185,6 +2185,57 @@
   {
    "no": 182,
    "name": "Build verification",
+   "group": "Additions",
+   "needs": [
+    "url"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 183,
+   "name": "Account lifecycle",
+   "group": "Additions",
+   "needs": [
+    "url",
+    "test_accounts"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 184,
+   "name": "Multi-tab and multi-device session",
+   "group": "Additions",
+   "needs": [
+    "url",
+    "test_accounts"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 185,
+   "name": "In-app notification",
+   "group": "Additions",
+   "needs": [
+    "url",
+    "test_accounts"
+   ],
+   "mode": "auto",
+   "blackbox_substitute": false,
+   "platform": "any",
+   "writes": false
+  },
+  {
+   "no": 186,
+   "name": "Broken-link and dead-end crawl",
    "group": "Additions",
    "needs": [
     "url"

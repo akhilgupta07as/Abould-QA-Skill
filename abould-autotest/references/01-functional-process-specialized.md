@@ -1464,8 +1464,79 @@ Conventions
 **AI agent feasibility and limits**: F for web/API; P for mobile (emulator); real-device and signing checks need a person or a device farm.
 **Safety**: section 0 applies; on E2/E3 keep it read-only.
 
+## 183 Account lifecycle testing
+**Goal**: Verify one account works correctly through its whole life, as one connected chain.
+**Preconditions**: Accounts created for this run; a mail or OTP sink for verification and reset messages.
+**Checks**
+- [ ] Run in order on one account: sign up, verify, sign in, sign out, reset password, sign in again, change email or phone, deactivate, reactivate, delete (only the steps the product offers).
+- [ ] Sign-up with an existing email or phone, including different letter case, is handled without revealing that the account exists.
+- [ ] An unverified account cannot reach features that need verification.
+- [ ] After a password reset or change, the old password fails and other sessions end as the product rules say.
+- [ ] After an email or phone change, the new one is verified before use and the old one can no longer sign in or reset.
+- [ ] Verification and reset links work once, expire, and are replaced by a newer request (see 139).
+- [ ] A deactivated account cannot sign in or appear where it should be hidden; reactivation restores the right data.
+- [ ] After deletion, sign-in and reset fail, personal data is removed or anonymised (see 54), and signing up again does not bring old data back.
+**Pass criteria and thresholds**: the full chain passes on each sign-in method in scope.
+**Typical bugs found**: old email still signs in; reset leaves sessions open; deleted user's data returns on re-registration.
+**Severity guide**: Critical = account takeover or deleted data exposed; High = a step blocks the user; Medium = wrong or missing message.
+**AI agent feasibility and limits**: F for web and API with a mail or OTP sink; P when verification needs a real phone or a social sign-in.
+**Safety**: only accounts this run created; never delete or change a real user's account.
+
+## 184 Multi-tab and multi-device session testing
+**Goal**: Verify one account stays consistent and safe when open in several tabs, browsers or devices.
+**Preconditions**: A test account; two separate browser contexts or devices, plus two tabs in one context.
+**Checks**
+- [ ] Sign out in one tab; an action in another tab is rejected and leads to sign-in.
+- [ ] Sign in as a different user in a second tab; the first tab never shows or saves mixed data.
+- [ ] Edit the same record in two tabs and save both; the older save does not silently overwrite the newer one.
+- [ ] Submit the same action from two tabs or devices; it happens once (see 97, 98).
+- [ ] Change the password or role on one device; other sessions end or lose access as the product rules say.
+- [ ] Let one tab sit past session expiry, then act; the user is asked to sign in and is told if input was not saved.
+- [ ] Where the product limits sessions or devices, the limit is enforced and the displaced session is told why.
+- [ ] Data changed on one device shows on the other after refresh or within the stated sync time.
+**Pass criteria and thresholds**: no lost update, duplicate action or access after sign-out.
+**Typical bugs found**: old tab overwrites new data; logout leaves other tabs working; duplicate order from two tabs.
+**Severity guide**: Critical = another user's data shown or access after revocation; High = lost or duplicated data; Medium = stale screen.
+**AI agent feasibility and limits**: F for web with two browser contexts; P for two physical devices.
+**Safety**: own test accounts only; section 0 rules on writes apply.
+
+## 185 In-app notification testing
+**Goal**: Verify notifications inside the app are created, counted, read and opened correctly.
+**Preconditions**: A notification centre, bell, badge or banner in the product; accounts for the sender and receiver roles.
+**Checks**
+- [ ] Each event that should notify creates exactly one notification, for the right users and roles only.
+- [ ] The unread count matches the list after new, read, read-all and delete actions.
+- [ ] Read status stays after reload and matches on a second device or tab.
+- [ ] Opening a notification goes to the right record; a deleted or forbidden record shows a clear message, not an error or someone else's data.
+- [ ] Notification preferences are respected for each event type.
+- [ ] Text, names, amounts and times are correct, in the user's language and time zone.
+- [ ] A long list paginates and sorts newest first (see 179).
+- [ ] New notifications appear live or after refresh, as the product rules say (see 145).
+**Pass criteria and thresholds**: no missing, duplicate or wrongly addressed notification.
+**Typical bugs found**: badge count stuck; notification sent to the wrong role; link opens a 404.
+**Severity guide**: Critical = notification exposes another user's data; High = missing key notification; Medium = wrong count or link.
+**AI agent feasibility and limits**: F for web and API; P for mobile (emulator).
+**Safety**: trigger events only between test accounts.
+
+## 186 Broken-link and dead-end crawl
+**Goal**: Find links, buttons and assets that lead nowhere, on public pages and behind sign-in.
+**Preconditions**: The route list or inventory; accounts for each role when in scope.
+**Checks**
+- [ ] Visit every internal link and menu item for each role; record 404, 5xx and blank screens.
+- [ ] Click each navigation and action button that only opens a screen; record those that do nothing.
+- [ ] Check images, files, downloads and scripts for failed requests.
+- [ ] Check external links and email links resolve to the intended destination.
+- [ ] Open each route directly by URL; it loads or redirects correctly.
+- [ ] Every screen, including empty and error screens, offers a way back.
+- [ ] An unknown address shows a proper not-found page.
+**Pass criteria and thresholds**: no broken internal link, dead button or failed asset.
+**Typical bugs found**: menu item opens 404; button with no action; missing image after deployment.
+**Severity guide**: High = a main flow is blocked; Medium = broken secondary link; Low = external or cosmetic.
+**AI agent feasibility and limits**: F for web; P for mobile apps (screen walk).
+**Safety**: never follow or click links that delete, pay, send or sign out as part of the crawl.
+
 # Coverage index
 Functional: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 Process-level: 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121
 Specialized: 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157
-Additions: 172 (in 03), 173 (in 04), 174 (in 02), 175, 176, 177, 182 (in this file)
+Additions: 172 (in 03), 173 (in 04), 174 (in 02), 175, 176, 177, 182, 183, 184, 185, 186 (in this file)

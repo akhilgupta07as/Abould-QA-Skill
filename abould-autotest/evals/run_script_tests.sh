@@ -398,11 +398,11 @@ mk clean; (cd $SG && echo '{"cwd":"'$SG'"}' | QA_CATALOG=$SG/qa/catalog.json $PY
 # type plan tool
 TP="$PY $PWD/$S/qa_typeplan.py"; TQ=$T/tp; mkdir -p $TQ/qa
 printf 'inputs:\n  url: yes\n  code: no\n  mobile_build: no\n  test_accounts: yes\n  backend_access: no\n  ci: no\nenv_class: E1\nproject:\n  platforms: [web]\n' > $TQ/qa/project.yaml
-o=$($TP init --qa $TQ/qa); chk "typeplan init works" $? 0; has "typeplan covers 182 types" "planned" "$o"
+o=$($TP init --qa $TQ/qa); chk "typeplan init works" $? 0; has "typeplan covers 186 types" "planned" "$o"
 python3 - <<PYEOF
 import json
 d=json.load(open("$TQ/qa/types.json")); s={r["no"]:r for r in d["types"]}
-assert len(d["types"])==182
+assert len(d["types"])==186
 assert s[122]["status"]=="skipped" and s[122]["reason"]=="needs_code", s[122]
 assert s[74]["status"]=="na", s[74]
 assert s[1]["status"]=="planned"

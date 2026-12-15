@@ -15,7 +15,7 @@ CODE_WITH_BLACKBOX = {22, 23, 134}                  # a URL substitute exists (1
 BACKEND = {46, 49, 50, 51, 53, 54, 101, 150, 156}
 CI = {115, 117, 118, 119, 120}
 LOAD_WRITES = R(12, 18) | {41, 44, 94}              # volume or abuse: E0/E1 only, stepwise ramp
-ACCOUNTS = {25, 26, 36, 146, 147, 153, 175, 24}
+ACCOUNTS = {25, 26, 36, 146, 147, 153, 175, 24, 183, 184, 185}
 HUMAN = {35, 84, 101, 111, 112, 113}
 AI = R(158, 171)
 DECIDE = {31, 42, 45, 57, 62, 73, 113, 116, 121, 136, 137, 138, 139, 142, 143, 144, 145, 148, 149, 152, 154, 155, 157, 172, 174, 177, 89, 87, 88}
@@ -42,11 +42,11 @@ def main():
     ap.add_argument("--out", default=os.path.join(HERE, "..", "references", "types-catalog.json"))
     a = ap.parse_args()
     groups, names = parse_index(a.index)
-    missing = sorted(set(range(1, 183)) - set(names))
+    missing = sorted(set(range(1, 187)) - set(names))
     if missing:
         print("index is missing types: %s" % missing, file=sys.stderr); return 1
     out = []
-    for n in range(1, 183):
+    for n in range(1, 187):
         needs = ["url"]; mode = "auto"; blackbox = False; platform = "any"; writes = n in LOAD_WRITES
         if n in MOBILE: needs = ["mobile_build"]; platform = "mobile"
         if n in CODE: needs = ["code"]

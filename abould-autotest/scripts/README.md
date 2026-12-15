@@ -63,7 +63,7 @@ Packet planning, claims, heartbeats, retries, resume, status and one-command fin
 
 ## qa_typeplan.py and build_types_catalog.py
 
-`qa_typeplan.py init|status|resolve` builds `qa/types.json` (182 testing types, planned/skipped/na/human/decide) from `qa/project.yaml` inputs, using `references/types-catalog.json` (rebuilt by `build_types_catalog.py` from the index). The stop gate refuses to pass while a planned type has no case (R8), the inventory has an uncovered row (R9), or there are fewer cases than planned types plus inventory rows (R10).
+`qa_typeplan.py init|status|resolve` builds `qa/types.json` (186 testing types, planned/skipped/na/human/decide) from `qa/project.yaml` inputs, using `references/types-catalog.json` (rebuilt by `build_types_catalog.py` from the index). The stop gate refuses to pass while a planned type has no case (R8), the inventory has an uncovered row (R9), or there are fewer cases than planned types plus inventory rows (R10).
 
 ## qa_stopgate.py
 The "may I stop now?" gate. Exit 0 DONE, 10 OWNER_ONLY (send one batched ask), 1 KEEP_WORKING (do the listed work, never ask permission). `--message FILE` rejects hand-back phrases ("if you want", "want me to", "should I"). `qa_runner.py finish` runs it first and refuses with exit 11 while work remains.
