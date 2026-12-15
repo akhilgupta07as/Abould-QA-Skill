@@ -323,6 +323,24 @@ Conventions
 - [ ] Pass: matrix state x surface fully ticked; any surface still showing the old state is a finding (usually High for suspended/withdrawn/unverified content that stays public).
 **Safety**: tagged test entities on staging/local; reverse each change and verify the reverse too.
 
+### 9.B Booking and reservation life cycle (see also 136.D, 140, 98)
+The state machine and its case per arrow are in `12-flow-based-case-design.md` 6.10. These are the extra checks that real booking bugs come from.
+- [ ] Slot hold during checkout: the slot is held for a stated time (example 10 min) while the client pays; a second client sees it taken; the hold expires on time and the slot returns; paying after the hold expired is refused or refunded, never double-booked.
+- [ ] Last slot race: two clients book the same slot at the same moment (two sessions, parallel API calls): exactly one booking, the other gets a clear message and no charge (98).
+- [ ] Capacity: a slot with capacity N accepts N and refuses N+1; group bookings count every seat; cancelling frees exactly the seats booked.
+- [ ] Booking window: minimum notice (2 h: 1 h 59 min refused, 2 h 00 min accepted), furthest date allowed, buffer between jobs, job length rounding (90 min on a 60 min grid).
+- [ ] Time zones: provider and client in different zones see the same instant; reminder sent at the right local time; a booking at a time that does not exist on a DST day (02:30 on spring-forward) is refused or moved as stated (140).
+- [ ] Opening hours across midnight (22:00 to 02:00) and day off; a holiday blocks booking.
+- [ ] Price snapshot: the price, commission rate and tax rate at booking time stay on that booking after the provider or admin changes them (9, rule change).
+- [ ] Recurring bookings: weekly series; edit one or all; cancel one; series across a DST change keeps the local time; payment per occurrence or up front.
+- [ ] External calendar sync (if present): an event in the provider's calendar blocks the slot; a deleted booking frees it.
+- [ ] Charge timing vs card hold: authorising at booking and capturing at the job fails for bookings beyond the hold life (136.D).
+- [ ] Completion: who confirms, auto-complete after X hours, and payout release tied to completion; complete before start refused (API too).
+- [ ] Waitlist (if present): a freed slot goes to the first in line once.
+- [ ] Every state change: both roles' lists, counts, notifications and the money effect agree (6.10, 6.11, 6.12 in file 12).
+**Typical bugs**: double booking under concurrency; hold never released; booking shown at the wrong hour for the other role; minimum-notice rule only in the UI; recurring series shifts an hour after DST; price changed on existing bookings; auto-complete releases money for a job that was cancelled.
+**Severity**: double booking or money released for an undelivered job = High; wrong displayed time = High when it causes a missed job, else Medium; copy = Low.
+**Safety**: bookings only between the run's own test accounts; cancel or tag them for cleanup (residual state in the report).
 
 ## 10 Content/copy testing
 **Goal**: Verify all text, labels, images, legal copy, and translations are correct, consistent, and match approved copy.
@@ -764,6 +782,86 @@ Conventions
 **Severity guide**: S1 double charge, wrong amount, paid without payment, secret key exposed; S2 failure state not handled/unreconciled; S3 poor error message; S4 receipt cosmetics.
 **AI agent feasibility and limits**: P: API/web in sandbox F; native wallet sheets, real-device 3DS challenge in app, local-gateway app switching (WeChat/Alipay apps) need human/device. Agent must not use any real card.
 **Safety**: test mode keys only; no real cards ever; no live keys in tools or chat; no CAPTCHA/3DS bypass of real issuers; do not create real subscriptions/charges; clean up test clocks.
+
+### 136.A Marketplace split and commission (who gets which cent)
+Example numbers used in 136.A to 136.E and 9.B (same as `12-flow-based-case-design.md` 6.1; replace with the product's rule and record it in the assumption register): 40.00/h x 2 h = subtotal 80.00, tax 13 percent = 10.40, total 90.40, commission 10 percent of subtotal = 8.00, provider share 72.00. Example gateway fee 2.9 percent + 0.30 and dispute fee 15.00 are placeholders, not a real price list.
+- [ ] Write the charge model in `flows.md` before any money case: direct charge (provider is the merchant), destination charge or separate charge and transfer (platform is the merchant), or an in-house ledger. It decides who is debited on refund and dispute. On Stripe, refunds of destination charges debit the platform by default, and refunds of direct charges debit the connected account (https://docs.stripe.com/refunds).
+- [ ] Commission base: on subtotal, on total including tax, or on total including fees. If unknown, test both readings and log an owner question. Tax on the commission itself (the platform's fee can carry its own VAT or GST) is a separate line.
+- [ ] Parts add up for every order: `commission + provider_share = subtotal` and `total = subtotal + tax`, to the cent (I1, I2). Compute the share as `subtotal - commission`, never as its own rounded percentage. 33.33 x 3 h: subtotal 99.99, commission 10.00, share 89.99.
+- [ ] Per-line vs per-order rounding when one payment covers several providers or lines: three lines of 0.05 at 10 percent give 0.01 + 0.01 + 0.01 = 0.03 per line, but 0.02 on the total (0.015 half up). State the policy and check that platform, provider and admin reports use the same one.
+- [ ] Zero-decimal currencies (JPY and others, see 141): 999 at 10 percent gives commission 100 and share 899; no decimals stored or shown.
+- [ ] Who funds a discount. Platform-funded coupon 10.00 on 80.00: client pays subtotal 70.00 + tax 9.10 = 79.10, commission still 8.00 on 80.00, provider share still 72.00 (the platform absorbs 10.00). Provider-funded coupon: subtotal 70.00, commission 7.00, share 63.00. A coupon that silently cuts the provider's share when the platform promised to fund it is a High finding.
+- [ ] Who pays the gateway fee. On 90.40 the example fee is 0.029 x 90.40 + 0.30 = 2.92. If the provider bears it, the share is 72.00 - 2.92 = 69.08; if the platform bears it, the platform's net commission is 8.00 - 2.92 = 5.08. The provider's earnings preview, order detail and payout line must all show the same rule.
+- [ ] Tips: commission on a tip (usually 0), 100 percent to the provider, tip added after completion, tip in a refund.
+- [ ] Tiered or minimum commission: boundaries at each tier edge (volume or rating tier, first-order promo rate, minimum fee per order, fee cap). The rate used is the one in force when the order was created (snapshot), not today's (see 9, rule change).
+- [ ] Cancellation fee and extra hours carry commission per the rule (see 136.D); extra hours added after acceptance recompute tax, commission and share with the same formula.
+- [ ] Earnings preview before the provider accepts = credit after completion = line in the payout statement.
+- [ ] Ledger view (when code or admin exists): every money movement has a debit and a credit, the ledger sums to zero, and each order's lines sum to its total.
+**Typical bugs**: commission on the tax-inclusive total; share rounded on its own and a cent lost or created; platform coupon deducted from the provider; gateway fee charged twice (to platform and provider); old orders recomputed with a new commission rate; preview differs from the credit; zero-decimal currency multiplied by 100.
+**Severity**: systematic wrong split or a provider underpaid = Critical; one-cent drift in edge rows = Medium; label or preview text only = Low.
+**Safety**: test mode and test accounts only; never change live commission settings.
+
+### 136.B Refunds (full, partial, failed, after payout)
+- [ ] Full refund of 90.40: client gets 90.40, the order shows Refunded on both roles, commission 8.00 and share 72.00 reversed per policy, one refund record only.
+- [ ] Partial refund 50 percent of subtotal: client gets 40.00 + 5.20 tax = 45.20; commission reverses 4.00; share reverses 36.00 (I3, I8). Then a second partial of the remaining 45.20 brings the total to 90.40; a third refund of 0.01 is refused. The gateway refuses refunds above the charge (https://docs.stripe.com/refunds); the app must refuse it too, before calling the gateway.
+- [ ] Gateway fee on refund. Stripe does not return its processing fee on a refund (https://docs.stripe.com/refunds), so a full refund leaves the platform 2.92 short unless the policy charges it to someone. Check that the ledger shows this loss and that no one is credited it twice.
+- [ ] Charge model effect. On a Stripe destination charge, the refund debits the platform unless the refund is made with `reverse_transfer=true`, and the application fee stays with the platform unless `refund_application_fee=true` (which needs `reverse_transfer` too) (https://docs.stripe.com/connect/destination-charges). Test: after a full refund, does the provider still hold 72.00 (platform loses it) and does the platform still hold 8.00 (client overcharged on the platform side)? Compare with the written policy.
+- [ ] Refund after the provider was paid out: the provider balance goes negative or the amount is recovered from the next earnings. A connected account balance can go negative, and who covers it is a setting of the account (https://docs.stripe.com/connect/account-balances). Check what the app shows the provider and that payouts stop while the balance is negative.
+- [ ] Refund failure: a refund can fail later (status failed, `refund.failed` event, funds back in the platform balance) (https://docs.stripe.com/refunds). Stripe test card 4000 0000 0000 5126 makes the refund fail (see 136). Expected: the order is not shown as refunded, the client is told, and another route (wallet credit, manual) is offered.
+- [ ] Not captured yet: a refund of an authorised-only payment must be a void or cancel, so the hold is released, and no refund record or fee appears. A partial capture releases the rest of the hold automatically (https://docs.stripe.com/payments/place-a-hold-on-a-payment-method).
+- [ ] Destination: original card, wallet credit, or a choice. Card removed or expired since payment. Wallet credit history line and balance (I5).
+- [ ] Discounted order: partial refund is proportional to what the client paid (79.10 in the 136.A platform-funded example), not to the list price; coupon restored or burned per policy.
+- [ ] Idempotency: double-click Refund, two admins, retry after a timeout, webhook replay: one refund (I7). Negative, zero, three-decimal and text amounts in the refund field and API are refused.
+- [ ] Who may refund: admin only, or the provider for its own orders; IDOR on the refund endpoint (26); refund window boundary (day N and N+1).
+- [ ] Refund notification, email and credit note show the same amount as the gateway (I6); reports count refunds once (137).
+**Typical bugs**: provider keeps the share after a full refund; commission kept on a refund the policy says is fee-free; partial refunds exceed the charge in the app's own ledger; failed refund shown as done; void handled as a refund with fees; tax not reversed; refund not idempotent.
+**Severity**: money lost or double refunded = Critical; refund shown done but failed = High; wrong proportion of tax or commission = High; message text = Low.
+**Safety**: refunds only on test-mode charges made by the test accounts.
+
+### 136.C Provider balance and payouts
+- [ ] Balance states shown to the provider: pending (inside the hold period), available, in transit, paid, failed. The hold boundary moves funds at exactly day N, not N-1 or N+1 (use a test clock, 140).
+- [ ] Payout amount = sum of available shares - payout fees - clawbacks. Example: shares 72.00 + 63.00 + 89.99 = 224.99; the 63.00 order is fully refunded = 161.99; a flat example payout fee 0.25 gives 161.74. The statement lists each included order and the lines add up to the payout.
+- [ ] Minimum payout boundary: minimum - 0.01 (stays), minimum, minimum + 0.01. Manual withdrawal boundaries are in `12-flow-based-case-design.md` 6.5.
+- [ ] Two withdrawals at the same time (two tabs, double tap, API) cannot exceed the available balance (98, 97).
+- [ ] Failed payout: the bank returns the funds; the app shows Failed with a reason, puts the amount back in the balance and retries or asks for new details (https://docs.stripe.com/payouts). Nothing is paid twice.
+- [ ] Payout method change: re-verification or a cooling-off delay, OTP or password for the change (138), notification to the old contact, and the next payout goes to the right account. Setting up a real bank account is owner-only (`real_bank`); use the gateway's published test bank numbers in test mode.
+- [ ] Gates: KYC not approved, account under review, open dispute on an order, negative balance: payouts are held and the provider is told why.
+- [ ] Schedule: daily, weekly or manual; cut-off time and time zone; weekend and holiday; DST day (140).
+- [ ] Currency: payout currency vs charge currency, FX rate and fee shown.
+- [ ] Earnings and tax statements: period totals equal the sum of payouts and of shares (137, 148).
+**Typical bugs**: payout of funds still in the hold period; refund after payout not recovered; parallel withdrawals overdraw; failed payout lost or paid twice; changed bank details used without verification; statement total differs from the bank amount.
+**Severity**: overpayment, double payout or payout to an unverified account = Critical; held funds not explained = Medium.
+**Safety**: never trigger a real payout or enter real bank details; test mode only.
+
+### 136.D Cancellation, no-show and reschedule (money side)
+Decision table: who acts (client, provider, system, admin) x state (requested, accepted, started, completed) x time before start. Example policy (an assumption until the owner confirms): free until 24 h before; 50 percent fee from 24 h to 2 h; 100 percent under 2 h and for a client no-show.
+- [ ] 50 percent fee on 80.00: fee 40.00 + tax 5.20 = 45.20 kept, client refunded 90.40 - 45.20 = 45.20; commission on the fee 4.00; provider credit 36.00. Write which of these the policy really says (tax on fees and commission on fees differ by market).
+- [ ] Boundaries: exactly 24:00:00 before start, 1 second before and after; the time zone of the rule (provider, client or server); a booking across a DST change (140).
+- [ ] Provider cancels: client refunded 90.40 in full; provider penalty if the policy has one; the slot opens again (9.B).
+- [ ] System expiry (no provider answer in the window): hold voided or payment refunded in full; both sides told.
+- [ ] No-show: who can report it, from when, evidence, the dispute window; both sides claim no-show; fee per policy.
+- [ ] Reschedule: is it a cancel plus a new booking? Fee? Abuse: reschedule far ahead into the free window, then cancel free. Repeated cancel and rebook to dodge the fee (`12-flow-based-case-design.md` 6.15).
+- [ ] Authorisation expiry: if the card is only authorised at booking and captured at the job, a booking more than about 7 days ahead outlives the authorisation (online card holds are usually valid 7 days: https://docs.stripe.com/payments/place-a-hold-on-a-payment-method). Expected: the app re-authorises or charges at booking; a capture failing on job day is a High finding.
+- [ ] Cancel after the provider was paid out: recovery per 136.C.
+- [ ] Coupon on a cancelled order: restored or burned per policy; free-cancel path does not leave a coupon used.
+- [ ] Cancel racing accept or start (two sessions): one final state, the money matches that state.
+**Typical bugs**: fee charged inside the free window (off by an hour from the time zone); provider cancel charges the client; no-show fee taken twice; expired authorisation fails silently; reschedule loophole; coupon lost.
+**Severity**: client charged a wrong fee = High (Critical if systematic); loophole that avoids fees = Medium to High; message = Low.
+**Safety**: test accounts and test mode; use a test clock rather than waiting on live time.
+
+### 136.E Disputes and chargebacks
+Two different things: an in-app dispute (the platform's own resolution, `12-flow-based-case-design.md` 6.7) and a card chargeback raised through the bank. Test both.
+- [ ] Chargeback money: the gateway takes the disputed amount and one or more dispute fees from the merchant's balance (https://docs.stripe.com/disputes). On Stripe destination charges the platform is debited, and it can recover from the provider by a transfer reversal: at once if it accepts the dispute, only after losing if it challenges (https://docs.stripe.com/connect/destination-charges). Example, lost: platform -90.40 - 15.00 = -105.40; reversal recovers 72.00; platform net loss 33.40 (8.00 commission + 10.40 tax + 15.00 fee). Check the app records each step.
+- [ ] Won: funds reinstated (`charge.dispute.funds_reinstated`), provider hold released, ledger back to the starting state apart from fees per the gateway rule.
+- [ ] Webhooks handled once each and in any order: dispute created, funds withdrawn, funds reinstated, closed (check the gateway event list); replay does not double-debit (I7).
+- [ ] Evidence: the app collects what the bank asks for (chat log, completion proof, terms accepted, receipt) and warns admins before the response deadline.
+- [ ] Refund vs dispute: refunding a charge that is already disputed can lose the money twice; the app should block it or handle it. Dispute after a partial refund: only the remainder is at stake.
+- [ ] Provider side: the order's share is held while open; recovered on loss (136.C); the provider sees the status and can add evidence.
+- [ ] Test mode: use the gateway's dispute test cards (Stripe testing page, see 136); never fake a dispute on a live card.
+- [ ] In-app dispute money: each resolution (full refund, partial with an amount, rejected) moves both balances with the 136.B numbers; one open dispute per order; window boundary; a provider cannot resolve its own dispute; admin decision logged with actor and time.
+**Typical bugs**: dispute debits the platform but the provider is never recovered; won dispute leaves the provider held; refund issued on a disputed charge; webhook replay debits twice; no deadline alert.
+**Severity**: money lost on every dispute = Critical; missing hold or recovery = High; missing alert = Medium.
+**Safety**: test mode only; no contact with real banks or card networks.
 
 ## 137 Payment reconciliation testing
 **Goal**: Verify internal payment records match gateway/bank records, and discrepancies are detected and resolved.

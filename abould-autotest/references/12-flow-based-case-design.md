@@ -93,7 +93,7 @@ Reconstruct, label "reconstructed", and register each rule as an assumption.
 - **Marketplace charge models** change who is debited on refund and dispute (platform or connected account); state the model in `flows.md` so refund and dispute cases carry the right expected balance (see sources).
 
 ## 6. Case library (adapt names, numbers and roles; delete nothing silently)
-Each row is a case skeleton. `K` = case_kind. Every row needs a concrete version in `cases.csv` (section 4 required fields). P0 unless marked.
+Each row is a case skeleton. `K` = case_kind. Deeper checks with worked numbers, typical bugs and severity for these rows: `01-functional-process-specialized.md` 136.A split and commission, 136.B refunds, 136.C payouts, 136.D cancellation, 136.E disputes, 9.B bookings. Every row needs a concrete version in `cases.csv` (section 4 required fields). P0 unless marked.
 
 ### 6.1 Payment (flow kind money)
 | Case | K | Data and expected (example numbers: 40.00/h, 2 h, tax 13 percent, commission 10 percent) |
