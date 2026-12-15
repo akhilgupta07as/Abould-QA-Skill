@@ -444,15 +444,43 @@ if python3 -c "import reportlab, openpyxl, PIL" 2>/dev/null; then
 fi
 $PY $S/qa_web.py --url https://evil.example.test/ --config $RQ/qa/project.yaml >/dev/null 2>&1; chk "qa_web refuses non-allowlisted host (exit 2)" $? 2
 if python3 -c "import playwright" 2>/dev/null; then
-  (python3 sample-app/app.py --port 8769 >/dev/null 2>&1 & APP2=$!; trap "kill $APP2 2>/dev/null || true" EXIT
-   sleep 1
-   sed "s/:$PORT/:8769/" $RQ/qa/project.yaml > $RQ/qa/p2.yaml
-   $PY $S/qa_web.py --url http://127.0.0.1:8769/ --config $RQ/qa/p2.yaml --screenshot $RQ/qa/evidence/web.png --ledger $RQ/qa/ledger.jsonl --out $RQ/qa/web.json >/dev/null 2>&1; rc=$?
-   kill $APP2 2>/dev/null || true; wait $APP2 2>/dev/null || true
-   exit $rc)
-  chk "qa_web captures local page + screenshot" $? 0
+  python3 sample-app/app.py --port 8769 >/dev/null 2>&1 & APP2=$!
+  sleep 1.5
+  sed "s/:$PORT/:8769/" $RQ/qa/project.yaml > $RQ/qa/p2.yaml
+  $PY $S/qa_web.py --url http://127.0.0.1:8769/health --config $RQ/qa/p2.yaml --screenshot $RQ/qa/evidence/web.png --ledger $RQ/qa/ledger.jsonl --out $RQ/qa/web.json >/dev/null 2>&1; chk "qa_web captures local page" $? 0
+  printf '[{"do":"goto","url":"/health"},{"do":"assert_text","text":"ok"},{"do":"assert_url","contains":"/health"}]\n' > $RQ/qa/steps_ok.json
+  $PY $S/qa_web.py --url http://127.0.0.1:8769/health --config $RQ/qa/p2.yaml --steps $RQ/qa/steps_ok.json --video-dir $RQ/qa/vid >/dev/null 2>&1; chk "qa_web steps pass (exit 0)" $? 0
+  printf '[{"do":"goto","url":"/health"},{"do":"assert_text","text":"DOES_NOT_EXIST_999"}]\n' > $RQ/qa/steps_bad.json
+  $PY $S/qa_web.py --url http://127.0.0.1:8769/health --config $RQ/qa/p2.yaml --steps $RQ/qa/steps_bad.json >/dev/null 2>&1; chk "qa_web failed assert exits 1" $? 1
+  kill $APP2 2>/dev/null || true; wait $APP2 2>/dev/null || true
   test -s $RQ/qa/evidence/web.png; chk "qa_web screenshot created" $? 0
+  ls $RQ/qa/vid/*.webm >/dev/null 2>&1; chk "qa_web video recorded (.webm)" $? 0
 fi
+# qa_static.py, scrub --check-images, presets
+echo "## qa_static.py, scrub OCR & presets"
+ST=$T/stat; mkdir -p $ST/repo $ST/qa
+printf 'API_KEY=ghp_1234567890abcdefghijklmnopqrstuvwx\n' > $ST/repo/leak.env
+$PY $S/qa_static.py --repo $ST/repo --qa $ST/qa --run-id QA-20261215-01 --commit abc1234 >/dev/null 2>&1; chk "qa_static runs cleanly" $? 0
+$PY $S/validate_findings.py $ST/qa/findings/code-review.json >/dev/null 2>&1; chk "qa_static findings validate against T1 schema" $? 0
+if command -v gitleaks >/dev/null 2>&1; then
+  $PY $S/scrub.py $ST/qa/findings/code-review.json --check >/dev/null 2>&1; chk "qa_static masks detected secrets before saving" $? 0
+fi
+$PY $S/scrub.py $RQ/qa/evidence --check --check-images >/dev/null 2>&1; chk "scrub --check-images runs cleanly" $? 0
+if ! command -v tesseract >/dev/null 2>&1; then
+  $PY $S/scrub.py $RQ/qa/evidence --check --check-images --require-ocr >/dev/null 2>&1; chk "scrub --require-ocr exits 2 when tesseract missing" $? 2
+fi
+python3 - <<PYEOF
+import glob, sys
+sys.path.insert(0, "$S")
+from qa_http import parse_yaml
+ps = sorted(glob.glob("../references/presets/*.yaml"))
+assert len(ps) == 3, ps
+for p in ps:
+    d = parse_yaml(open(p, encoding="utf-8").read())
+    assert d.get("env_class") == "E1" and isinstance(d.get("fence_list"), list), p
+print("ok")
+PYEOF
+chk "stack presets parse cleanly" $? 0
 rm -f ./.qa_active
 echo "TOTAL checks: $n, failed: $fails"
 rm -rf "$T"

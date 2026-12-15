@@ -1,25 +1,35 @@
 #!/usr/bin/env python3
-"""qa_web.py - guarded Playwright web runner helper.
+"""qa_web.py - guarded Playwright web runner helper (single URL or multi-step flow + optional axe-core WCAG audit).
 
 Enforces qa/project.yaml host allow-list, production read-only, fence list,
 and E3 read-only at the Playwright network layer (context.route) AND injects
 qa_browser_guard.js (qaFetch) into every page. Captures screenshots, optional
-video, console errors, uncaught page errors, HTTP >= 400 responses, and basic
-DOM/a11y checks as JSON.
+video, console errors, uncaught page errors, HTTP >= 400 responses, basic
+DOM/a11y checks, and optional axe-core violations as JSON.
 
 Usage:
-  qa_web.py --url URL [--config qa/project.yaml] [--storage-state FILE]
-            [--screenshot PATH] [--video-dir DIR] [--ledger qa/ledger.jsonl]
-            [--agent tester-1] [--headed] [--timeout 20000] [--wait-ms 500]
-            [--out report.json]
+  qa_web.py --url URL [--config qa/project.yaml] [--steps steps.json]
+            [--storage-state FILE] [--screenshot PATH] [--video-dir DIR]
+            [--axe-js PATH] [--ledger qa/ledger.jsonl] [--agent tester-1]
+            [--headed] [--timeout 20000] [--wait-ms 500] [--out report.json]
 
-Exit codes: 0 ok | 1 usage | 2 refused by policy | 6 Playwright missing
+Steps JSON format (optional list of actions):
+  [{"do": "goto", "url": "/login"},
+   {"do": "fill", "selector": "input[name=email]", "value": "alice"},
+   {"do": "fill", "selector": "input[name=password]", "value_env": "QA_PASS"},
+   {"do": "click", "selector": "button[type=submit]"},
+   {"do": "press", "selector": "input[name=q]", "key": "Enter"},
+   {"do": "wait", "ms": 300},
+   {"do": "assert_text", "text": "Welcome"},
+   {"do": "assert_not_text", "text": "Traceback"},
+   {"do": "assert_url", "contains": "/dashboard"}]
+
+Exit codes: 0 ok | 1 step assertion failed or usage | 2 refused by policy | 6 Playwright missing
 """
 import argparse
 import datetime
 import json
 import os
-import re
 import sys
 import urllib.parse
 
@@ -72,13 +82,73 @@ def _check_url_policy(method, url, cfg, env_class):
     return None
 
 
+def _run_steps(page, base_url, steps, cfg, env_class):
+    """Execute declarative flow steps; return (step_results, first_failure)."""
+    results, failed = [], None
+    for idx, st in enumerate(steps, 1):
+        act = str(st.get("do") or "").lower()
+        entry = {"step": idx, "do": act, "ok": True}
+        try:
+            if act == "goto":
+                target = urllib.parse.urljoin(base_url, str(st["url"]))
+                refuse = _check_url_policy("GET", target, cfg, env_class)
+                if refuse:
+                    raise RuntimeError("REFUSED: " + refuse)
+                page.goto(target, wait_until="domcontentloaded")
+                entry["url"] = page.url
+            elif act == "fill":
+                val = os.environ.get(st["value_env"], "") if st.get("value_env") else str(st.get("value", ""))
+                page.fill(st["selector"], val)
+            elif act == "click":
+                page.click(st["selector"])
+            elif act == "press":
+                page.press(st["selector"], str(st.get("key", "Enter")))
+            elif act == "wait":
+                page.wait_for_timeout(int(st.get("ms", 300)))
+            elif act == "assert_text":
+                txt = str(st["text"])
+                body = page.inner_text("body")
+                if txt not in body:
+                    raise AssertionError("text not found: %r" % txt)
+            elif act == "assert_not_text":
+                txt = str(st["text"])
+                body = page.inner_text("body")
+                if txt in body:
+                    raise AssertionError("forbidden text present: %r" % txt)
+            elif act == "assert_url":
+                frag = str(st["contains"])
+                if frag not in page.url:
+                    raise AssertionError("url %r missing %r" % (page.url, frag))
+            else:
+                raise ValueError("unknown step action: %s" % act)
+        except Exception as e:
+            entry["ok"] = False
+            entry["error"] = str(e)
+            results.append(entry)
+            failed = entry
+            break
+        results.append(entry)
+    return results, failed
+
+
+def _find_axe_js(explicit):
+    if explicit and os.path.isfile(explicit):
+        return explicit
+    for cand in ("node_modules/axe-core/axe.min.js", os.path.join(HERE, "axe.min.js")):
+        if os.path.isfile(cand):
+            return cand
+    return None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--url", required=True)
     ap.add_argument("--config", default="qa/project.yaml")
+    ap.add_argument("--steps", help="JSON file of flow steps")
     ap.add_argument("--storage-state")
     ap.add_argument("--screenshot")
     ap.add_argument("--video-dir")
+    ap.add_argument("--axe-js", help="optional path to local axe.min.js for WCAG checks")
     ap.add_argument("--ledger")
     ap.add_argument("--agent", default=os.environ.get("QA_AGENT", "web-agent"))
     ap.add_argument("--headed", action="store_true")
@@ -99,6 +169,14 @@ def main(argv=None):
         ea = cfg.get("environment_approval")
         if not (isinstance(ea, dict) and ea.get("quote") and ea.get("date") and ea.get("no_real_users") is True):
             env_class = "E3"
+
+    steps = []
+    if a.steps:
+        with open(a.steps, encoding="utf-8") as fh:
+            steps = json.load(fh)
+        if not isinstance(steps, list):
+            print("steps file must contain a JSON array", file=sys.stderr)
+            return 1
 
     refuse = _check_url_policy("GET", a.url, cfg, env_class)
     if refuse:
@@ -121,6 +199,9 @@ def main(argv=None):
 
     console_errors, page_errors, failed_requests = [], [], []
     blocked_requests = []
+    axe_path = _find_axe_js(a.axe_js)
+    axe_report = None
+    step_results, step_failure = [], None
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=not a.headed)
@@ -175,6 +256,8 @@ def main(argv=None):
             page.wait_for_load_state("networkidle", timeout=min(5000, a.timeout))
         except Exception:
             pass
+        if steps:
+            step_results, step_failure = _run_steps(page, a.url, steps, cfg, env_class)
         if a.wait_ms > 0:
             page.wait_for_timeout(a.wait_ms)
 
@@ -191,6 +274,20 @@ def main(argv=None):
             return { title: document.title || '', hOverflow, imgCount: imgs.length, missingAlt, inputCount: inputs.length, unlabeledInputs: unlabeled };
         }""")
 
+        if axe_path:
+            try:
+                page.add_script_tag(path=axe_path)
+                raw_axe = page.evaluate("async () => await axe.run()")
+                axe_report = {
+                    "violations_count": len(raw_axe.get("violations", [])),
+                    "violations": [
+                        {"id": v.get("id"), "impact": v.get("impact"), "help": v.get("help"), "nodes": len(v.get("nodes", []))}
+                        for v in raw_axe.get("violations", [])
+                    ],
+                }
+            except Exception as e:
+                axe_report = {"error": str(e)}
+
         if a.screenshot:
             os.makedirs(os.path.dirname(os.path.abspath(a.screenshot)), exist_ok=True)
             page.screenshot(path=a.screenshot, full_page=True)
@@ -198,7 +295,7 @@ def main(argv=None):
         if a.ledger:
             ledger_append(a.ledger, {
                 "ts": _now_iso(), "agent": a.agent, "method": "GET",
-                "url": a.url.split("?")[0], "env_class": env_class,
+                "url": page.url.split("?")[0], "env_class": env_class,
                 "decision": "allowed", "status": resp.status if resp else None,
                 "state_changing": False,
             })
@@ -206,15 +303,19 @@ def main(argv=None):
         video_path = None
         if a.video_dir and page.video:
             page.close()
-            video_path = page.video.path()
+            video_path = str(page.video.path())
         ctx.close()
         browser.close()
 
     report = {
         "url": a.url,
+        "final_url": a.url if not steps else (step_results[-1].get("url") or a.url),
         "status": resp.status if resp else None,
         "env_class": env_class,
+        "steps": step_results,
+        "step_failure": step_failure,
         "dom": dom_checks,
+        "axe": axe_report,
         "console_errors": console_errors,
         "page_errors": page_errors,
         "http_errors": failed_requests,
@@ -228,7 +329,7 @@ def main(argv=None):
         with open(a.out, "w", encoding="utf-8") as fh:
             fh.write(text + "\n")
     print(text)
-    return 0
+    return 1 if step_failure else 0
 
 
 if __name__ == "__main__":

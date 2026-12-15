@@ -1,0 +1,40 @@
+# Starter preset: Flutter Mobile + Firebase
+# Copy to qa/project.yaml and fill project name, client, URLs, and allowed_hosts.
+project:
+  name: ""
+  client: ""
+  platforms: [android, ios, backend]
+
+inputs:
+  url: no
+  code: yes
+  mobile_build: yes
+  prd: no
+  test_accounts: yes
+  backend_access: yes
+  ci: no
+
+stack:
+  languages: [dart]
+  frontend: []
+  mobile: [flutter]
+  backend: [firebase-functions]
+  databases: [firestore]
+  orm: []
+  hosting: [gcp]
+  payments: []
+
+env_class: E1
+allowed_hosts: []
+production_hosts: []
+fence_list: [/simulate, /reset, /seed, /trigger, /cron]
+approved_fenced: []
+allowed_writes: []
+rate_limits:
+  per_second: 2
+budget:
+  max_parallel_testers: 2
+  max_cases_per_packet: 40
+  max_packets_per_session: 12
+run_mode: "audit"
+ai_features: {used: false}
