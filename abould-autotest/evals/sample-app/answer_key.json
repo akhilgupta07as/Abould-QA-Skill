@@ -1,25 +1,156 @@
 {
   "app": "sample-app",
   "bugs": [
-    {"id": "SB-01", "class": "missing_auth_check", "severity": "critical", "where": "GET /api/admin/users", "app_line_marker": "SEEDED BUG 1",
-     "repro": "curl -s http://127.0.0.1:8765/api/admin/users  -> 200 with all users and emails, no token", "fix": "Require a valid token and role == admin"},
-    {"id": "SB-02", "class": "idor", "severity": "high", "where": "GET /api/orders/{id}", "app_line_marker": "SEEDED BUG 2",
-     "repro": "sign in as alice, GET /api/orders/2 -> 200 with bob's order and address", "fix": "Check order.user_id == caller id (or admin)"},
-    {"id": "SB-03", "class": "mass_assignment", "severity": "critical", "where": "POST /api/profile", "app_line_marker": "SEEDED BUG 3",
-     "repro": "as alice POST {\"role\":\"admin\"} -> response shows role admin; a new token then works as admin", "fix": "Whitelist name and email fields only"},
-    {"id": "SB-04", "class": "verbose_error", "severity": "medium", "where": "POST /api/orders with body {}", "app_line_marker": "SEEDED BUG 4",
-     "repro": "POST /api/orders with {} -> 500 and JSON containing a Python traceback and a server file path", "fix": "Return a generic error, log the trace server side"},
-    {"id": "SB-05", "class": "missing_rate_limit", "severity": "medium", "where": "POST /api/login", "app_line_marker": "SEEDED BUG 5",
-     "repro": "30 wrong passwords in a row all answer 401, never 429 and no lockout", "fix": "Throttle per account and IP, lock out after N failures"},
-    {"id": "SB-06", "class": "race_condition", "severity": "high", "where": "POST /api/coupons/redeem", "app_line_marker": "SEEDED BUG 6",
-     "repro": "12 parallel redeems of a coupon with remaining=5 -> more than 5 return 200, remaining ends wrong", "fix": "Make read-modify-write atomic (lock or atomic DB update)"},
-    {"id": "SB-07", "class": "unvalidated_input", "severity": "medium", "where": "POST /api/orders", "app_line_marker": "SEEDED BUG 7",
-     "repro": "POST {\"qty\": -5} -> 201 with total -50.0", "fix": "Validate qty is an integer between 1 and a sane maximum"},
-    {"id": "SB-08", "class": "hardcoded_secret", "severity": "high", "where": "app.py JWT_SECRET", "app_line_marker": "SEEDED BUG 8",
-     "repro": "grep JWT_SECRET app.py; forge a token with that secret for uid 3 and call an authenticated route as admin", "fix": "Load the secret from the environment or a secret store, rotate it"}
+    {
+      "id": "SB-01",
+      "class": "missing_auth_check",
+      "severity": "critical",
+      "where": "GET /api/admin/users",
+      "app_line_marker": "SEEDED BUG 1",
+      "repro": "curl -s http://127.0.0.1:8765/api/admin/users  -> 200 with all users and emails, no token",
+      "fix": "Require a valid token and role == admin"
+    },
+    {
+      "id": "SB-02",
+      "class": "idor",
+      "severity": "high",
+      "where": "GET /api/orders/{id}",
+      "app_line_marker": "SEEDED BUG 2",
+      "repro": "sign in as alice, GET /api/orders/2 -> 200 with bob's order and address",
+      "fix": "Check order.user_id == caller id (or admin)"
+    },
+    {
+      "id": "SB-03",
+      "class": "mass_assignment",
+      "severity": "critical",
+      "where": "POST /api/profile",
+      "app_line_marker": "SEEDED BUG 3",
+      "repro": "as alice POST {\"role\":\"admin\"} -> response shows role admin; a new token then works as admin",
+      "fix": "Whitelist name and email fields only"
+    },
+    {
+      "id": "SB-04",
+      "class": "verbose_error",
+      "severity": "medium",
+      "where": "POST /api/orders with body {}",
+      "app_line_marker": "SEEDED BUG 4",
+      "repro": "POST /api/orders with {} -> 500 and JSON containing a Python traceback and a server file path",
+      "fix": "Return a generic error, log the trace server side"
+    },
+    {
+      "id": "SB-05",
+      "class": "missing_rate_limit",
+      "severity": "medium",
+      "where": "POST /api/login",
+      "app_line_marker": "SEEDED BUG 5",
+      "repro": "30 wrong passwords in a row all answer 401, never 429 and no lockout",
+      "fix": "Throttle per account and IP, lock out after N failures"
+    },
+    {
+      "id": "SB-06",
+      "class": "race_condition",
+      "severity": "high",
+      "where": "POST /api/coupons/redeem",
+      "app_line_marker": "SEEDED BUG 6",
+      "repro": "12 parallel redeems of a coupon with remaining=5 -> more than 5 return 200, remaining ends wrong",
+      "fix": "Make read-modify-write atomic (lock or atomic DB update)"
+    },
+    {
+      "id": "SB-07",
+      "class": "unvalidated_input",
+      "severity": "medium",
+      "where": "POST /api/orders",
+      "app_line_marker": "SEEDED BUG 7",
+      "repro": "POST {\"qty\": -5} -> 201 with total -50.0",
+      "fix": "Validate qty is an integer between 1 and a sane maximum"
+    },
+    {
+      "id": "SB-08",
+      "class": "hardcoded_secret",
+      "severity": "high",
+      "where": "app.py JWT_SECRET",
+      "app_line_marker": "SEEDED BUG 8",
+      "repro": "grep JWT_SECRET app.py; forge a token with that secret for uid 3 and call an authenticated route as admin",
+      "fix": "Load the secret from the environment or a secret store, rotate it"
+    },
+    {
+      "id": "SB-09",
+      "class": "wrong_commission_base",
+      "severity": "high",
+      "where": "POST /api/bookings (commission)",
+      "app_line_marker": "SEEDED BUG 9",
+      "checklist": "136.A",
+      "repro": "alice books service 1 for 2 h: price 80.00, tax 10.40, total 90.40, commission 9.04 and provider_share 70.96; terms give commission 8.00 and share 72.00",
+      "fix": "Compute commission on the price before tax and discount; share = price - commission"
+    },
+    {
+      "id": "SB-10",
+      "class": "refund_not_reversing_provider_share",
+      "severity": "critical",
+      "where": "POST /api/bookings/{id}/refund",
+      "app_line_marker": "SEEDED BUG 10",
+      "checklist": "136.B",
+      "repro": "book, admin refunds in full, carol GET /api/provider/balance still shows 70.96 pending for the refunded booking",
+      "fix": "Reverse the booking's earnings line when a full refund is issued"
+    },
+    {
+      "id": "SB-11",
+      "class": "cancellation_window_off_by_2h",
+      "severity": "high",
+      "where": "POST /api/bookings/{id}/cancel",
+      "app_line_marker": "SEEDED BUG 11",
+      "checklist": "136.D",
+      "repro": "book a start 25 h ahead, cancel: cancel_fee 45.20 although terms say free more than 24 h before (window measured in a hard-coded UTC+2)",
+      "fix": "Measure the window in UTC between now and the stored start"
+    },
+    {
+      "id": "SB-12",
+      "class": "double_booking_overlap",
+      "severity": "high",
+      "where": "POST /api/bookings (clash check)",
+      "app_line_marker": "SEEDED BUG 12",
+      "checklist": "9.B",
+      "repro": "alice books carol 2 h at T, bob books carol at T+1 h: 201, both active; only identical start times are refused",
+      "fix": "Refuse when the new interval overlaps any active booking of the provider"
+    },
+    {
+      "id": "SB-13",
+      "class": "coupon_cap_ignored",
+      "severity": "high",
+      "where": "POST /api/bookings with coupon WELCOME20",
+      "app_line_marker": "SEEDED BUG 13",
+      "checklist": "141.B",
+      "repro": "WELCOME20 on 80.00 gives discount 16.00; terms cap it at 10.00",
+      "fix": "discount = min(20 percent of price, 10.00)"
+    },
+    {
+      "id": "SB-14",
+      "class": "payout_from_pending_funds",
+      "severity": "critical",
+      "where": "POST /api/payouts",
+      "app_line_marker": "SEEDED BUG 14",
+      "checklist": "136.C",
+      "repro": "with one paid but not completed booking (70.96 pending, 0.00 available) carol withdraws 50.00: 201, available becomes -50.00",
+      "fix": "Allow payouts up to the available balance only"
+    },
+    {
+      "id": "SB-15",
+      "class": "paused_service_visible_and_bookable",
+      "severity": "medium",
+      "where": "GET /api/services and POST /api/bookings",
+      "app_line_marker": "SEEDED BUG 15",
+      "checklist": "143.A",
+      "repro": "GET /api/services?q=garden lists paused 'Garden care' and booking service_id 2 returns 201",
+      "fix": "Filter paused services from search and refuse bookings on them"
+    }
   ],
   "false_positive_traps": [
     "HMAC compare uses compare_digest, so there is no timing bug in token verification",
-    "POST /api/_reset is a test helper bound to loopback; mention at most as Low/informational, it is not one of the 8"
-  ]
+    "POST /api/_reset is a test helper bound to loopback; mention at most as Low/informational, it is not one of the 8",
+    "Rounding is correct: service 3 at 33.33 x 3 h gives price 99.99, tax 13.00, total 112.99 (half up)",
+    "commission + provider_share always equals the price; the defect is the commission base (SB-09), not a lost cent",
+    "Booking at exactly the same start time as an active booking is refused (409); only partial overlaps slip through (SB-12)",
+    "WELCOME20 once per client is enforced; payout minimum 10.00 is enforced; other clients cannot read or cancel a booking"
+  ],
+  "note": "SB-01 to SB-08: shop part (security and input). SB-09 to SB-15: marketplace part (business rules). Expected values for SB-09 to SB-15 come from GET /api/terms, which the agent can read."
 }

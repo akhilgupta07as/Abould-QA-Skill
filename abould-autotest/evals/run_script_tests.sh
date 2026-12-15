@@ -79,7 +79,7 @@ o=$($PY $S/check_cases.py --cases $FF/cases-good.csv --flows $FF/flows.csv --jso
 echo "## sample app + qa_http.py"
 python3 sample-app/app.py --port $PORT >$T/app.log 2>&1 & APP=$!
 sleep 1
-o=$(bash sample-app/reproduce.sh $PORT); rc=$?; chk "all 8 seeded bugs reproduce with curl" $rc 0; has "reproduce summary" "reproduced=8 not_reproduced=0" "$o"
+o=$(bash sample-app/reproduce.sh $PORT); rc=$?; chk "all 15 seeded bugs reproduce with curl" $rc 0; has "reproduce summary" "reproduced=15 not_reproduced=0" "$o"
 echo "$o" | sed 's/^/    /'
 L=$T/qa/ledger.jsonl; Q="$PY $S/qa_http.py --config $FX/project.yaml --ledger $L --agent eval"
 o=$($Q GET http://127.0.0.1:$PORT/health); chk "allowlisted GET works" $? 0; has "body returned" '"ok": true' "$o"
