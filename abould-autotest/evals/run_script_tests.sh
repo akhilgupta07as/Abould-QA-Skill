@@ -3,6 +3,7 @@
 # Localhost only. Usage: bash run_script_tests.sh [> results.md]
 cd "$(dirname "$0")" || exit 1
 S=../scripts; FX=fixtures; T=$(mktemp -d); PORT=8765; fails=0; n=0
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) T=$(cygpath -m "$T") ;; esac
 PY="python3 -I"
 chk(){ n=$((n+1)); if [ "$2" = "$3" ]; then echo "PASS $1 (got $2)"; else echo "FAIL $1 (expected $3, got $2)"; fails=$((fails+1)); fi; }
 has(){ n=$((n+1)); if echo "$3" | grep -q -- "$2"; then echo "PASS $1"; else echo "FAIL $1 (missing: $2)"; fails=$((fails+1)); fi; }
@@ -90,7 +91,7 @@ $Q --allow prod.example.test --read-only POST https://prod.example.test/ >/dev/n
 $Q --allow prod.example.test --read-only --dry-run GET https://prod.example.test/ >/dev/null 2>&1; chk "production GET passes policy (dry run, nothing sent)" $? 0
 $Q GET http://127.0.0.1:$PORT/api/admin/billing/charge >/dev/null 2>&1; chk "fence list blocks" $? 2
 $Q POST http://127.0.0.1:$PORT/api/_reset >/dev/null 2>&1; chk "risky word 'reset' blocks on E1" $? 2
-$Q --approve-fenced /api/_reset --undo "none, test helper" POST http://127.0.0.1:$PORT/api/_reset >/dev/null 2>&1; chk "approval lets one risky path through" $? 0
+MSYS2_ARG_CONV_EXCL="/api/" $Q --approve-fenced /api/_reset --undo "none, test helper" POST http://127.0.0.1:$PORT/api/_reset >/dev/null 2>&1; chk "approval lets one risky path through" $? 0
 $Q POST http://127.0.0.1:$PORT/api/login --data '{}' >/dev/null 2>&1; chk "write without --undo refused" $? 2
 $Q --env-class E2 --undo x POST http://127.0.0.1:$PORT/api/profile --data '{}' >/dev/null 2>&1; chk "E2 write not on allowed list refused" $? 2
 $Q --env-class E3 --undo x --allowed-write "POST /api/login" POST http://127.0.0.1:$PORT/api/login --data '{}' >/dev/null 2>&1; chk "E3 write refused even when listed (E3 is read only)" $? 2
@@ -215,7 +216,13 @@ LG="$PY $PWD/$S/qa_login.py"; ( cd $T/lg
 chk "store credentials" "$(cat $T/lg/rc1)" 0; chk "auto login works on E1" "$(cat $T/lg/rc2)" 0
 has "login output masks token" "masked" "$(cat $T/lg/out1.txt)"; hasnt "login output hides password" "alice-demo-pw" "$(cat $T/lg/out1.txt)"
 has "header is a bearer line" "Authorization: Bearer" "$(cat $T/lg/hdr.txt)"
-chk "session file is owner-only" "$(stat -c %a $T/lg/qa/.auth/customer.json 2>/dev/null || stat -f %Lp $T/lg/qa/.auth/customer.json)" 600
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    acl=$(icacls "$(cygpath -w "$T/lg/qa/.auth/customer.json")" 2>/dev/null | grep -c ":(F)")
+    chk "session file is owner-only" "$acl" 1 ;;
+  *)
+    chk "session file is owner-only" "$(stat -c %a $T/lg/qa/.auth/customer.json 2>/dev/null || stat -f %Lp $T/lg/qa/.auth/customer.json)" 600 ;;
+esac
 chk "missing credentials exit 3" "$(cat $T/lg/rc4)" 3; chk "wrong password exit 4" "$(cat $T/lg/rc5)" 4
 chk "E3 refused exit 2" "$(cat $T/lg/rc6)" 2
 n=$((n+1)); if grep -q "alice-demo-pw" $T/lg/qa/ledger.jsonl 2>/dev/null; then echo "FAIL ledger holds password"; fails=$((fails+1)); else echo "PASS ledger holds no password"; fi

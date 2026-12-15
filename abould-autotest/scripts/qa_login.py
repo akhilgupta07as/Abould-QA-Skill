@@ -104,12 +104,24 @@ def dig(obj, path):
     return obj
 
 
+def restrict_owner_only(path):
+    """Restrict file permissions to the current user (POSIX 0600 + Windows icacls)."""
+    os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
+    if os.name == "nt":
+        user = os.environ.get("USERNAME") or ""
+        if user:
+            subprocess.run(
+                ["icacls", path, "/inheritance:r", "/grant:r", f"{user}:F"],
+                capture_output=True, text=True, check=False,
+            )
+
+
 def secure_write(path, text):
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         fh.write(text)
-    os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
+    restrict_owner_only(path)
 
 
 def main(argv=None):
@@ -179,10 +191,10 @@ def main(argv=None):
             pg.fill(lg.get("pass_selector") or "input[type=password]", p)
             pg.click(lg.get("submit_selector") or "button[type=submit]"); pg.wait_for_load_state("networkidle")
             st = os.path.join(a.auth_dir, re.sub(r"[^A-Za-z0-9_-]+", "_", a.role) + "-state.json")
-            os.makedirs(a.auth_dir, exist_ok=True); ctx.storage_state(path=st); os.chmod(st, 0o600); b.close()
+            os.makedirs(a.auth_dir, exist_ok=True); ctx.storage_state(path=st); restrict_owner_only(st); b.close()
         print("role %s: signed in (browser), storage state saved to %s" % (a.role, st)); return 0
     body = json.dumps({lg.get("user_field") or "email": u, lg.get("pass_field") or "password": p})
-    tmp = tempfile.NamedTemporaryFile("w", delete=False, suffix=".json"); os.chmod(tmp.name, 0o600); tmp.write(body); tmp.close()
+    tmp = tempfile.NamedTemporaryFile("w", delete=False, suffix=".json"); restrict_owner_only(tmp.name); tmp.write(body); tmp.close()
     out = tmp.name + ".out"
     try:
         r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "qa_http.py"), "--config", a.config, "--ledger", a.ledger, "--agent", a.agent,
