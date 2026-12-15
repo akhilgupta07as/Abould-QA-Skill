@@ -11,45 +11,45 @@ file	section	title	start	end
 01-functional-process-specialized.md	6	Form validation testing	212	242
 01-functional-process-specialized.md	7	State/navigation testing	243	271
 01-functional-process-specialized.md	8	Data-driven/combinatorial testing	272	294
-01-functional-process-specialized.md	9	Business-rule/workflow testing	295	344
-01-functional-process-specialized.md	10	Content/copy testing	345	375
-01-functional-process-specialized.md	107	Smoke testing	376	401
-01-functional-process-specialized.md	108	Sanity testing	402	422
-01-functional-process-specialized.md	109	Regression testing	423	445
-01-functional-process-specialized.md	110	Exploratory testing	446	468
-01-functional-process-specialized.md	111	UAT (User Acceptance Testing)	469	490
-01-functional-process-specialized.md	112	Alpha/beta testing	491	513
-01-functional-process-specialized.md	113	A/B experiment validation	514	538
-01-functional-process-specialized.md	114	Release/deployment verification	539	564
-01-functional-process-specialized.md	115	Rollback testing	565	588
-01-functional-process-specialized.md	116	Config/feature-flag testing	589	614
-01-functional-process-specialized.md	117	Environment parity	615	638
-01-functional-process-specialized.md	118	CI/CD pipeline testing	639	665
-01-functional-process-specialized.md	119	Test-data management	666	690
-01-functional-process-specialized.md	120	Flaky test triage	691	713
-01-functional-process-specialized.md	121	Confirmation/retest	714	747
-01-functional-process-specialized.md	136	Payments testing	748	865
-01-functional-process-specialized.md	137	Payment reconciliation testing	866	891
-01-functional-process-specialized.md	138	OTP/SMS testing	892	923
-01-functional-process-specialized.md	139	Email delivery testing	924	952
-01-functional-process-specialized.md	140	Time zones/dates/DST testing	953	984
-01-functional-process-specialized.md	141	Currency/tax/rounding testing	985	1022
-01-functional-process-specialized.md	142	File upload/download testing	1023	1053
-01-functional-process-specialized.md	143	Search testing	1054	1084
-01-functional-process-specialized.md	144	Maps/geolocation testing	1085	1114
-01-functional-process-specialized.md	145	Real-time/WebSocket testing	1115	1144
-01-functional-process-specialized.md	146	Multi-tenant isolation testing	1145	1175
-01-functional-process-specialized.md	147	Roles/permissions matrix testing	1176	1207
-01-functional-process-specialized.md	148	Export/import/reports testing	1208	1237
-01-functional-process-specialized.md	149	Third-party integrations testing	1238	1268
-01-functional-process-specialized.md	150	Observability/logging testing	1269	1298
-01-functional-process-specialized.md	151	SEO testing	1299	1334
-01-functional-process-specialized.md	152	PWA testing	1335	1365
-01-functional-process-specialized.md	153	Admin panel/destructive-action safeguards	1366	1406
-01-functional-process-specialized.md	154	Analytics/tracking testing	1407	1438
-01-functional-process-specialized.md	155	Cache/search-index invalidation testing	1439	1468
-01-functional-process-specialized.md	156	Scheduled jobs/queues testing	1469	1509
-01-functional-process-specialized.md	157	Legal/consent flows testing	1510	1549
+01-functional-process-specialized.md	9	Business-rule/workflow testing	295	361
+01-functional-process-specialized.md	10	Content/copy testing	362	392
+01-functional-process-specialized.md	107	Smoke testing	393	418
+01-functional-process-specialized.md	108	Sanity testing	419	439
+01-functional-process-specialized.md	109	Regression testing	440	462
+01-functional-process-specialized.md	110	Exploratory testing	463	485
+01-functional-process-specialized.md	111	UAT (User Acceptance Testing)	486	507
+01-functional-process-specialized.md	112	Alpha/beta testing	508	530
+01-functional-process-specialized.md	113	A/B experiment validation	531	555
+01-functional-process-specialized.md	114	Release/deployment verification	556	581
+01-functional-process-specialized.md	115	Rollback testing	582	605
+01-functional-process-specialized.md	116	Config/feature-flag testing	606	631
+01-functional-process-specialized.md	117	Environment parity	632	655
+01-functional-process-specialized.md	118	CI/CD pipeline testing	656	682
+01-functional-process-specialized.md	119	Test-data management	683	707
+01-functional-process-specialized.md	120	Flaky test triage	708	730
+01-functional-process-specialized.md	121	Confirmation/retest	731	764
+01-functional-process-specialized.md	136	Payments testing	765	882
+01-functional-process-specialized.md	137	Payment reconciliation testing	883	908
+01-functional-process-specialized.md	138	OTP/SMS testing	909	940
+01-functional-process-specialized.md	139	Email delivery testing	941	969
+01-functional-process-specialized.md	140	Time zones/dates/DST testing	970	1001
+01-functional-process-specialized.md	141	Currency/tax/rounding testing	1002	1054
+01-functional-process-specialized.md	142	File upload/download testing	1055	1099
+01-functional-process-specialized.md	143	Search testing	1100	1146
+01-functional-process-specialized.md	144	Maps/geolocation testing	1147	1176
+01-functional-process-specialized.md	145	Real-time/WebSocket testing	1177	1206
+01-functional-process-specialized.md	146	Multi-tenant isolation testing	1207	1237
+01-functional-process-specialized.md	147	Roles/permissions matrix testing	1238	1269
+01-functional-process-specialized.md	148	Export/import/reports testing	1270	1299
+01-functional-process-specialized.md	149	Third-party integrations testing	1300	1330
+01-functional-process-specialized.md	150	Observability/logging testing	1331	1360
+01-functional-process-specialized.md	151	SEO testing	1361	1396
+01-functional-process-specialized.md	152	PWA testing	1397	1427
+01-functional-process-specialized.md	153	Admin panel/destructive-action safeguards	1428	1468
+01-functional-process-specialized.md	154	Analytics/tracking testing	1469	1500
+01-functional-process-specialized.md	155	Cache/search-index invalidation testing	1501	1530
+01-functional-process-specialized.md	156	Scheduled jobs/queues testing	1531	1571
+01-functional-process-specialized.md	157	Legal/consent flows testing	1572	1611
 02-security.md	20	SAST (static application security testing)	13	57
 02-security.md	21	DAST (dynamic application security testing)	58	100
 02-security.md	22	Dependency / SCA (software composition analysis)	101	139

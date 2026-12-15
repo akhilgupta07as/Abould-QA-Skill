@@ -37,7 +37,7 @@ Load only the listed sections (not whole files). Extract one section: `awk '/^##
 | Flutter/mobile release check | 74, 75, 77, 80, 81, 83, 84, 85, 32, 68 (+68.A), 69, 72 |
 | Backend API and DB | 38, 39 (+39.A), 42, 43, 44, 46, 47, 48, 97, 98 (+98.A) |
 | Payments | 136, 137, 97, 141 (+141.A), file 06, 89 if in-app |
-| Marketplace money and bookings (split, refunds, payouts, cancellation, disputes) | 136 (+136.A to 136.E), 9 (+9.B), 137, 141 (+141.A), 140, 98, 97, file 12 |
+| Marketplace money and bookings (split, refunds, payouts, cancellation, disputes) | 136 (+136.A to 136.E), 9 (+9.B, 9.C), 137, 141 (+141.A, 141.B), 142 (+142.A), 143 (+143.A), 140, 98, 97, file 12 |
 | Performance | 11, 12, 13, 19, 103, 102; keep load on staging only |
 | Multi-role admin panel | 146, 147, 153 (+153.A), 155, 175 |
 | UI/UX and accessibility | 55-66 (+59.A, 61.A), 67 (+67.A) |

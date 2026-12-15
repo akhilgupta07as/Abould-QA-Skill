@@ -342,6 +342,23 @@ The state machine and its case per arrow are in `12-flow-based-case-design.md` 6
 **Severity**: double booking or money released for an undelivered job = High; wrong displayed time = High when it causes a missed job, else Medium; copy = Low.
 **Safety**: bookings only between the run's own test accounts; cancel or tag them for cleanup (residual state in the report).
 
+### 9.C Notification matrix per business event (in-app, email, push, SMS)
+Channel mechanics are in 83 (push) and 139 (email); this is what the business needs from them. Build one row per state change in the flow map: event, recipient, channel, text pattern, amount, link target. `12-flow-based-case-design.md` 6.12 has the case skeleton.
+- [ ] Right recipient only: the other party, never the actor, never a third user. A notification about order A sent to the provider of order B is a data leak (Critical when it shows names, addresses or amounts).
+- [ ] Same number everywhere: amount, date and time in the push, email, in-app entry and receipt equal the order detail (I6). Example: accepted booking shows 90.40 in all four.
+- [ ] Recipient's language and time zone, not the actor's or the server's: a 10:00 booking made by a client in UTC+5:30 shows the provider's local time to the provider (140).
+- [ ] Stale messages: a reminder ("your job starts in 1 hour") is not sent for a booking that was cancelled, rescheduled or completed; scheduled sends are cancelled with the state change (156).
+- [ ] Exactly once per event and channel: retries, webhook replay and two servers do not send twice; one event does not send both "cancelled" and "refunded" with different amounts.
+- [ ] Order: "refund issued" does not arrive before "booking cancelled"; out-of-order delivery is shown in the right order in the in-app list.
+- [ ] Link target opens the right object for that user; a link opened by another account is refused (26), and a logged-out tap goes to sign-in, then the object (82).
+- [ ] Preferences: marketing can be turned off; transactional messages (receipt, cancellation, refund, payout failed, security change) still arrive and say why; turned-off channels stay off after an app update.
+- [ ] Unread counts: badge, tab count and list agree after read on another device; the count never goes negative.
+- [ ] Money and security events always notify: payout sent, payout failed, bank details changed (to the old contact too), refund, dispute opened, sign-in from a new device.
+- [ ] Content safety: user text inside a notification (service title, chat preview) is shown as text, not HTML; no full card number, password or one-time code beyond what is needed.
+**Typical bugs**: reminder for a cancelled job; notification to the actor instead of the other side; amount in the email differs from the order; time in the server's zone; duplicate push on retry; opt-out also silences receipts; deep link opens another user's order.
+**Severity**: wrong recipient with personal data = Critical; wrong amount or time that causes a missed job or a wrong payment = High; duplicates or stale reminders = Medium; wording = Low.
+**Safety**: only the run's own test accounts, test inbox and test devices; never send to real users.
+
 ## 10 Content/copy testing
 **Goal**: Verify all text, labels, images, legal copy, and translations are correct, consistent, and match approved copy.
 **Preconditions**: Approved copy deck or Figma text; list of locales; glossary; brand guidelines.
@@ -1019,6 +1036,21 @@ Two different things: an in-app dispute (the platform's own resolution, `12-flow
 - [ ] Pass: 0 differences on the golden table; every rule in the PRD has at least one row. If a rule is ambiguous, record a D-numbered open decision and test both readings.
 **Safety**: staging/local calculation only; no real payroll/tax submissions; tag test employees/orders.
 
+### 141.B Coupons, credits, referrals and gift cards (marketplace money)
+Who funds each discount (platform or provider) changes the provider share: see 136.A. Example base 80.00, tax 13 percent on the price after discount (an assumption; some markets tax the list price).
+- [ ] Percent with a cap: 20 percent capped at 10.00 on 80.00 gives 10.00 off (not 16.00); on 40.00 gives 8.00.
+- [ ] Minimum order: minimum 50.00; subtotal 49.99 refused, 50.00 accepted; dropping below the minimum by editing hours after applying the coupon removes it or is refused.
+- [ ] Order of stacking is a rule: 10 percent then 5.00 off gives 67.00; 5.00 off then 10 percent gives 67.50. Check the rule exists, is the same in quote, checkout, receipt and admin, and that non-stackable codes refuse a second code (also through the API).
+- [ ] Discount larger than the price: total floors at 0.00 (or the gateway minimum path); never a negative total or a credit created.
+- [ ] Limits under concurrency: per-user once, total uses N, expiry time: two parallel redeems of the last use give one success (98); the code expires at the stated instant in the stated time zone (140).
+- [ ] Scope: category, provider, first order only, new users only; a code for provider A refused on provider B; a "first order" code refused on the second order and on a second account with the same card or phone when the rule says so.
+- [ ] Refund and cancel: the coupon is restored or burned per policy; a partial refund is proportional to what was paid (136.B).
+- [ ] Referral credit: referrer and new user credited once, after the qualifying event (for example a completed paid order), not at sign-up; self-referral with a second account is refused per policy; credit reversed if the qualifying order is refunded.
+- [ ] Wallet credit and gift cards: balance used first or last per rule (20.00 credit + 70.40 card on 90.40); expiry; refund of a gift-card-paid order goes back to the gift card, not to a card (cash-out abuse); a gift card cannot buy a gift card if the rule says so.
+- [ ] Code entry: case, spaces, unicode look-alikes; brute force of codes rate limited (34); codes not guessable in sequence.
+**Typical bugs**: cap ignored; stacking order differs between quote and charge; coupon reused by parallel requests; negative total; referral paid on sign-up and abused; gift-card refund to a card; coupon lost on a free cancel.
+**Severity**: unlimited or repeatable discount, negative totals, cash-out = Critical to High; wrong cap or rounding = High; message = Low.
+**Safety**: create codes only on the test environment, tag them, delete them in cleanup.
 
 ## 142 File upload/download testing
 **Goal**: Verify files upload/download reliably, securely, with correct limits, types, and storage behavior.
@@ -1051,6 +1083,20 @@ Two different things: an in-app dispute (the platform's own resolution, `12-flow
 **AI agent feasibility and limits**: F for web/API; P for mobile pickers/camera/permissions (device needed).
 **Safety**: use only synthetic files; EICAR only in isolated test env; never upload real personal docs; no real malware.
 
+### 142.A Marketplace uploads (listing photos, ID documents, dispute evidence, chat files)
+Generic upload checks are in 142; these are the marketplace ones. Use synthetic files only; never a real identity document.
+- [ ] Listing photos: minimum and maximum count (max, max + 1), order and cover photo kept after edit, photo removed from the listing and from search thumbnails after delete (155), photos of a paused or deleted listing not reachable by their URL.
+- [ ] Moderation (if present): a new photo is hidden until approved; a rejected photo is not shown to clients; the provider sees why.
+- [ ] Identity and verification documents: readable only by the owner and the admin role; not by another provider, a client, or a guessed or old signed URL (26, 146); files kept or deleted per the retention rule after rejection and after account deletion (54); EXIF location stripped (142).
+- [ ] Dispute evidence: both parties and the admin can see it, nobody else; upload allowed only while the dispute is open and before the deadline (136.E); files cannot be replaced after submission without a log line.
+- [ ] Chat attachments: visible to the two parties of that order only; the file link from one chat cannot be opened from another account; a blocked or deleted user's files follow the rule.
+- [ ] Profile pictures: shown on public pages only as allowed; a replaced picture is not cached publicly for long (CDN, 142).
+- [ ] Ownership on the server: the upload API refuses a listing ID, order ID or dispute ID the user does not own (IDOR on the parent object, not only on the file).
+- [ ] Limits per user and per day stop storage abuse; a failed upload leaves no orphan file shown anywhere.
+**Typical bugs**: ID documents in a public bucket; evidence visible to unrelated users; chat files open from any account; deleted listing photos still served; upload accepted for someone else's listing.
+**Severity**: identity documents or evidence exposed = Critical; cross-user attachment access = High; stale photo = Low to Medium.
+**Safety**: synthetic images and PDFs only (generated, no real person); delete them in cleanup. Sources: OWASP File Upload Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html
+
 ## 143 Search testing
 **Goal**: Verify search returns relevant, complete, correctly ordered, fast, and safe results.
 **Preconditions**: Known dataset with expected results; search stack (Postgres FTS/ILIKE, Algolia, Elasticsearch/Meilisearch/Typesense, Firestore workarounds).
@@ -1081,6 +1127,22 @@ Two different things: an in-app dispute (the platform's own resolution, `12-flow
 **Severity guide**: S1 unauthorized data exposure/injection; S2 core queries fail or stale index; S3 ranking quality; S4 highlight cosmetic.
 **AI agent feasibility and limits**: F for deterministic checks; relevance judgments subjective -> human sample review.
 **Safety**: do not run heavy queries on prod; test injection payloads only in test env.
+
+### 143.A Marketplace and listing search (providers, services, availability, price)
+Generic search checks are in 143; these come from marketplace bugs.
+- [ ] Hidden means hidden: paused, deleted, unpublished, unverified, suspended and blocked-by-the-client providers and services do not appear in results, autocomplete, category pages, "near you", sitemap or deep links, within the stated delay (9.A, 155).
+- [ ] Availability filter: "available today" or a chosen date returns only providers with a free slot; a provider whose last slot was just booked drops out; a day off or holiday is respected (9.B).
+- [ ] Price filter and sort use the price the client will pay under the stated rule (with or without tax and fees). Example: filter "up to 45.00 per hour" with a 40.00 base and 13 percent tax: is 45.20 inside or outside? The result must match the rule and the label.
+- [ ] Price shown in the result card equals the price in the detail and in the quote (I6); a price change appears in search within the delay.
+- [ ] Location: service radius against the client's address (inside, on the edge, outside); sort by distance correct; changing the address updates results.
+- [ ] Rating sort and filter: a provider with one 5-star review vs many 4.8 reviews ranks by the stated rule; star filter uses the rounded average (6.13 in file 12).
+- [ ] Category and subcategory: a service appears under every category it is listed in and nowhere else; moving it updates both.
+- [ ] Booking from a result: the slot shown in the result is still bookable, or the client gets a clear message (stale results).
+- [ ] Sponsored or boosted results are labelled and do not hide the filters (still respect availability and location).
+- [ ] Counts: "23 results" matches the rows across all pages; filters combined with sort and pagination stay consistent (43).
+**Typical bugs**: suspended provider still listed; price filter uses the base price while cards show the tax-inclusive price; available-today shows fully booked providers; deleted service reachable by deep link; result count wrong after filters.
+**Severity**: suspended or unverified provider bookable = High; price filter or availability wrong = Medium to High; ranking taste = Low.
+**Safety**: test listings and test accounts only; no load on production search.
 
 ## 144 Maps/geolocation testing
 **Goal**: Verify maps, location permission, GPS accuracy handling, geocoding, routing, and geofencing behave correctly in all conditions.
