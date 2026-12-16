@@ -79,7 +79,7 @@ o=$($PY $S/check_cases.py --cases $FF/cases-good.csv --flows $FF/flows.csv --jso
 echo "## sample app + qa_http.py"
 python3 sample-app/app.py --port $PORT >$T/app.log 2>&1 & APP=$!
 sleep 1
-o=$(bash sample-app/reproduce.sh $PORT); rc=$?; chk "all 8 seeded bugs reproduce with curl" $rc 0; has "reproduce summary" "reproduced=8 not_reproduced=0" "$o"
+o=$(bash sample-app/reproduce.sh $PORT); rc=$?; chk "all 15 seeded bugs reproduce with curl" $rc 0; has "reproduce summary" "reproduced=15 not_reproduced=0" "$o"
 echo "$o" | sed 's/^/    /'
 L=$T/qa/ledger.jsonl; Q="$PY $S/qa_http.py --config $FX/project.yaml --ledger $L --agent eval"
 o=$($Q GET http://127.0.0.1:$PORT/health); chk "allowlisted GET works" $? 0; has "body returned" '"ok": true' "$o"
@@ -211,7 +211,7 @@ LG="$PY $PWD/$S/qa_login.py"; ( cd $T/lg
  $LG login --role customer > out1.txt; echo $? > rc2; $LG header --role customer > hdr.txt; echo $? > rc3
  $LG login --role nobody > out3.txt; echo $? > rc4
  QA_TMP_USER=alice QA_TMP_PASS=wrong $LG store --role bad >/dev/null; $LG login --role bad >/dev/null; echo $? > rc5
- sed -i 's/E1/E3/' qa/project.yaml; $LG login --role customer > out6.txt; echo $? > rc6 )
+ sed 's/E1/E3/' qa/project.yaml > qa/project.yaml.tmp && mv qa/project.yaml.tmp qa/project.yaml; $LG login --role customer > out6.txt; echo $? > rc6 )
 chk "store credentials" "$(cat $T/lg/rc1)" 0; chk "auto login works on E1" "$(cat $T/lg/rc2)" 0
 has "login output masks token" "masked" "$(cat $T/lg/out1.txt)"; hasnt "login output hides password" "alice-demo-pw" "$(cat $T/lg/out1.txt)"
 has "header is a bearer line" "Authorization: Bearer" "$(cat $T/lg/hdr.txt)"
