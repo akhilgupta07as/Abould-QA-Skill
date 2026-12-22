@@ -414,6 +414,12 @@ $TP resolve --qa $TQ/qa --no 1 --status na --note x >/dev/null 2>&1; chk "na nee
 $TP resolve --qa $TQ/qa --no 1 --status skipped --reason bogus >/dev/null 2>&1; chk "skip needs a valid reason code" $? 2
 $TP status --qa $TQ/qa >/dev/null; chk "typeplan status lists the open types (exit 1)" $? 1
 rm -f ./.qa_active
+echo "## qa_stopgate.py feature mode (R19)"
+FQ=$T/fq; mkdir -p $FQ/packets; printf 'run_mode: feature\nenv_class: E1\n' > $FQ/project.yaml; echo '{"run_mode":"feature"}' > $FQ/plan_log.jsonl
+printf 'case_id,module,role,title,steps,expected,priority,type,req_ref\nF-1,M,U,a,s,e,P1,functional,R-001\nF-2,M,U,b,s,e,P1,functional,\nX-9,M,U,c,s,e,P1,functional,R-009\n' > $FQ/cases.csv; printf 'F-1\nF-2\n' > $FQ/scope.txt
+o=$($PY $S/qa_stopgate.py --qa $FQ 2>&1); chk "feature: gate keeps working" $? 1; has "feature: needs requirements.csv" "R19.*requirements.csv" "$o"; has "feature: untraced case" "F-2 feature mode" "$o"; hasnt "feature: out-of-scope case ignored" "X-9" "$o"
+printf 'req_id,text\nR-001,x\n' > $FQ/requirements.csv; o=$($PY $S/qa_stopgate.py --qa $FQ 2>&1); has "feature: 3+ cases per requirement" "fewer than 3 cases.*R-001" "$o"
+
 echo "TOTAL checks: $n, failed: $fails"
 rm -rf "$T"
 exit $fails

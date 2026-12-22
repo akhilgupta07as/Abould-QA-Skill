@@ -35,7 +35,7 @@ KEYS = {"PROJECT_NAME", "CLIENT", "PRODUCT_TYPE", "URL", "REPO_PATH_OR_URL", "RE
         "RUN_MODE", "USAGE_STOP_PERCENT", "MAX_PARALLEL_TESTERS",
         "AUTO_LOGIN", "LOGIN_URL", "LOGIN_STYLE", "LOGIN_USER_FIELD", "LOGIN_PASS_FIELD", "LOGIN_TOKEN_PATH", "LOGIN_USER_SELECTOR", "LOGIN_PASS_SELECTOR", "LOGIN_SUBMIT_SELECTOR"}
 ENVS = {"LOCAL": "E0", "STAGING": "E1", "LIVE_PRE_LAUNCH": "E2", "LIVE_WITH_USERS": "E3", "NOT_SURE": "E3"}
-MODES = {"audit", "retest", "regression_on_diff", "resume", "quick_p0"}
+MODES = {"audit", "retest", "regression_on_diff", "resume", "quick_p0", "feature"}
 
 
 def parse_form(text):

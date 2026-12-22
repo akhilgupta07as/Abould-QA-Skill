@@ -27,6 +27,7 @@ Rules (each prints as [Rn]):
  R11 route without any element row (unless the row note says "static")
  R16 a type a URL-only run can do was closed as needs_code/backend/build/device (page weight, headers, SEO, PWA, consent, regional reachability)
  R18 two-question stop check: before DONE or OWNER_ONLY, qa/stopcheck.json answers Q1 (all cases that need no owner input done?) and Q2 (everything the skill names done?) with counts the gate recomputes; any 'items' answer sends the agent back to work
+ R19 feature mode: scoped requirements numbered, every case traced, 3+ cases per requirement
  R17 an exit criterion of SKILL section 10 or a section 8 deliverable is missing (requirements, 3+ cases per type, simple words and fix per finding, screenshots, independent verifier, dev pack, retro, residual list, regression suite)
  R12 plan was shrunk by hand: types.json compared with what qa_typeplan.py would produce; manual downgrades above
      15 percent of the planned set, owner-reason skips with no ask, types 178-181 downgraded, na without a
@@ -291,13 +292,13 @@ def main(argv=None):
         pass
     _pl = jlines(os.path.join(qa, "plan_log.jsonl"))
     if mode and (not _pl or str(_pl[0].get("run_mode", "")).lower() != mode):
-        if mode in ("quick", "quick_p0", "e", "retest", "regression", "b", "c"):
+        if mode in ("quick", "quick_p0", "e", "retest", "regression", "b", "c", "feature", "f"):
             work.append({"rule": "R12", "do": "run_mode '%s' in project.yaml was not set when the run was planned: the owner sets it before `qa_typeplan.py init`; a mid-run change is ignored" % mode})
         mode = ""
     partial = os.path.exists(os.path.join(qa, "BUDGET_REACHED"))
-    if mode in ("quick", "quick_p0", "e", "retest", "regression", "b", "c"):
+    if mode in ("quick", "quick_p0", "e", "retest", "regression", "b", "c", "feature", "f"):
         keep = None
-        if mode in ("retest", "regression", "b", "c"):
+        if mode in ("retest", "regression", "b", "c", "feature", "f"):
             try:
                 keep = {l.strip() for l in open(os.path.join(qa, "scope.txt"), encoding="utf-8") if l.strip()}
             except OSError:
@@ -416,7 +417,7 @@ def main(argv=None):
                 work.append({"rule": "R5", "case": cid, "do": "case failed earlier and now passes: the finding must be marked fixed or dropped with the reason, not erased"})
 
     # R7, R8, R12
-    skipplan = mode in ("quick", "quick_p0", "e", "retest", "regression", "b", "c")
+    skipplan = mode in ("quick", "quick_p0", "e", "retest", "regression", "b", "c", "feature", "f")
     planned = [] if skipplan else plan_checks(qa, cases, results, work, a.catalog)[0]
 
     # R9-R11
@@ -509,6 +510,25 @@ def main(argv=None):
 
     if skipplan:
         work = [w for w in work if w["rule"] not in ("R7", "R8", "R9", "R11", "R12", "R17") and not (w["rule"] == "R10" and "scope.txt" not in w["do"])]
+    if mode in ("feature", "f"):
+        # R19 feature mode: only the feature in qa/scope.txt is tested, but it is tested properly: its requirements are numbered,
+        # every in-scope case points at one, and each in-scope requirement has 3+ cases (positive, negative, boundary)
+        try:
+            reqs = list(csv.DictReader(open(os.path.join(qa, "requirements.csv"), newline="", encoding="utf-8")))
+        except OSError:
+            reqs = []
+        if not reqs:
+            work.append({"rule": "R19", "do": "feature mode: write qa/requirements.csv with the feature's own requirements (R-001...) from the ask, ticket or PRD section"})
+        per = collections.Counter()
+        for cid, c in cmap.items():
+            rr = (c.get("req_ref") or "").strip()
+            if not rr:
+                work.append({"rule": "R19", "case": cid, "do": "feature mode: give this case the feature requirement it tests (req_ref)"})
+            for r1 in [x.strip() for x in rr.replace(";", ",").split(",") if x.strip()]:
+                per[r1] += 1
+        thin = sorted(r1 for r1, n in per.items() if n < 3)
+        if thin:
+            work.append({"rule": "R19", "do": "feature mode: these requirements have fewer than 3 cases (positive, negative, boundary): %s" % thin[:20]})
     if not work and not a.pre_finish:
         newest = max([os.path.getmtime(p) for p in glob.glob(os.path.join(qa, "packets", "*.json")) + glob.glob(os.path.join(qa, "results", "*.json")) + glob.glob(os.path.join(qa, "findings", "*.json")) + [os.path.join(qa, "cases.csv")] if os.path.exists(p)] or [0])
         fin = os.path.join(qa, ".finished")
