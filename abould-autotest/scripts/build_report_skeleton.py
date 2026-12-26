@@ -3,7 +3,7 @@
 
 Usage:
   build_report_skeleton.py --merged qa/merged.json [--coverage qa/coverage.json] [--ledger qa/ledger.jsonl]
-                           [--area-cap 40] [--out qa/report_data.json]
+                           [--flows qa/flows.csv --cases qa/cases.csv] [--area-cap 40] [--out qa/report_data.json]
 
 Reads merge_findings.py output. Writes JSON with: tiles, totals, per-area and per-type scorecards, score and grade,
 verdict with the rule that produced it, owner-sheet numbers, residual state and production-contacted count.
@@ -25,7 +25,7 @@ Verdict (G09, applied mechanically, needs coverage.json):
 coverage.json: {"p0":{"total":12,"tested":12,"failed":1},"p1":{"total":40,"tested":38},
                 "types_run":["security","functional"],"not_tested":["..."],"skipped":[{"type":"code quality","reason":"needs_code","unlocks":"repo access","who":"developers"}],"cases":{"total":120,"pass":90,...}}
 """
-import argparse, collections, json, random, sys
+import argparse, collections, csv, json, random, re, sys
 
 W = {"critical": 20, "high": 8, "medium": 3, "low": 1}
 SEV = ("critical", "high", "medium", "low")
@@ -44,12 +44,63 @@ def pct(a, b):
     return 100.0 if not b else round(100.0 * a / b, 1)
 
 
+def compute_flow_coverage(flows_path, case_paths, results):
+    """Compute Major Flow Coverage table and not-assessed flows from flows.csv, cases.csv and results."""
+    with open(flows_path, newline="", encoding="utf-8") as fh:
+        flows = list(csv.DictReader(fh))
+    cases = []
+    for p in case_paths:
+        with open(p, newline="", encoding="utf-8") as fh:
+            cases.extend(csv.DictReader(fh))
+    res_by_id = {r.get("case_id"): r for r in results if r.get("case_id")}
+    by_flow = collections.defaultdict(list)
+    for c in cases:
+        for fr in [x.strip() for x in re.split(r"[;,|]", c.get("flow_ref") or "") if x.strip()]:
+            by_flow[fr].append(c)
+    table = []
+    for f in flows:
+        fid = (f.get("flow_id") or "").strip()
+        cs = by_flow.get(fid, [])
+        e2e = sum(1 for c in cs if (c.get("case_kind") or "").strip() == "e2e")
+        toks = [t.strip() for t in (f.get("transitions") or "").split(";") if t.strip()]
+        done = sum(
+            1 for t in toks
+            if any((c.get("transition") or "").strip() == t.lstrip("!").strip()
+                   and (not t.startswith("!") or (c.get("case_kind") or "").strip() == "negative")
+                   for c in cs)
+        )
+        passed = failed = blocked = 0
+        asks = []
+        for c in cs:
+            cid = c.get("case_id")
+            st = ((res_by_id.get(cid) or {}).get("status") or c.get("status") or "not_run").strip().lower()
+            if st == "pass":
+                passed += 1
+            elif st == "fail":
+                failed += 1
+            elif st == "blocked":
+                blocked += 1
+                ask = (c.get("unblock_ask") or "").strip()
+                if ask and ask not in asks:
+                    asks.append(ask)
+        run = passed + failed
+        table.append({
+            "flow_id": fid, "name": (f.get("name") or "").strip(), "priority": (f.get("priority") or "").strip(),
+            "cases": len(cs), "e2e": e2e, "transitions_covered": done, "transitions_total": len(toks),
+            "run": run, "passed": passed, "failed": failed, "planned_blocked": blocked,
+            "not_assessed": len(cs) > 0 and run == 0, "unblock_ask": asks[0] if asks else "",
+        })
+    return table
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--merged", required=True); ap.add_argument("--coverage"); ap.add_argument("--ledger")
+    ap.add_argument("--flows"); ap.add_argument("--cases", action="append", default=[])
     ap.add_argument("--area-cap", type=int, default=40); ap.add_argument("--out")
     a = ap.parse_args(argv)
-    m = json.load(open(a.merged))
+    with open(a.merged, encoding="utf-8") as fh:
+        m = json.load(fh)
     F = m.get("findings", [])
     live = [f for f in F if f.get("status") != "dropped"]
     pd = [f for f in live if f.get("classification", "product_defect") == "product_defect"]
@@ -69,7 +120,10 @@ def main(argv=None):
     g = grade(score, has_crit)
 
     # scorecard by type
-    cov = json.load(open(a.coverage)) if a.coverage else None
+    cov = None
+    if a.coverage:
+        with open(a.coverage, encoding="utf-8") as fh:
+            cov = json.load(fh)
     types_run = set((cov or {}).get("types_run", []))
     by_type = collections.defaultdict(list)
     for f in open_conf:
@@ -111,19 +165,24 @@ def main(argv=None):
     prod_rows, residual = [], []
     if a.ledger:
         try:
-            for line in open(a.ledger, encoding="utf-8"):
-                if not line.strip(): continue
-                r = json.loads(line)
-                if r.get("host_class") == "E3" and r.get("decision") in ("allowed", None) and r.get("status") is not None:
-                    prod_rows.append(r)
-                if r.get("state_changing") and r.get("decision") == "allowed" and r.get("status") and r["status"] < 400 and not r.get("undone"):
-                    residual.append({"request_id": r.get("request_id"), "method": r.get("method"), "url": r.get("url"),
-                                     "created_id": r.get("created_id"), "undo": r.get("undo")})
+            with open(a.ledger, encoding="utf-8") as fh:
+                for line in fh:
+                    if not line.strip(): continue
+                    r = json.loads(line)
+                    if r.get("host_class") == "E3" and r.get("decision") in ("allowed", None) and r.get("status") is not None:
+                        prod_rows.append(r)
+                    if r.get("state_changing") and r.get("decision") == "allowed" and r.get("status") and r["status"] < 400 and not r.get("undone"):
+                        residual.append({"request_id": r.get("request_id"), "method": r.get("method"), "url": r.get("url"),
+                                         "created_id": r.get("created_id"), "undo": r.get("undo")})
         except OSError as e:
             print("cannot read ledger: %s" % e, file=sys.stderr)
     prod_state_changing = [r for r in prod_rows if r.get("state_changing")]
 
     res = m.get("results", [])
+    flow_cov = compute_flow_coverage(a.flows, a.cases, res) if (a.flows and a.cases) else []
+    not_assessed_flows = ["%s %s" % (x["flow_id"], x["name"]) for x in flow_cov if x["not_assessed"]]
+    na_parts = ["%s (%s)" % (x.get("type", "?"), x.get("reason", "?")) for x in (cov or {}).get("skipped", [])]
+    na_parts += ["%s (0 run cases)" % x for x in not_assessed_flows]
     rng = random.Random(",".join(sorted({f.get("run_id", "") for f in F if f.get("run_id")})) or "seed")
     conf_ids = sorted(f["id"] for f in confirmed)
     pass_ids = sorted(r["case_id"] for r in res if r.get("status") == "pass")
@@ -162,11 +221,15 @@ def main(argv=None):
         "merge_conflicts": len(m.get("conflicts", [])),
         "spot_check": spot,
         "skipped_inputs": (cov or {}).get("skipped", []),
-        "not_assessed_line": ("Not assessed: " + "; ".join("%s (%s)" % (x.get("type", "?"), x.get("reason", "?")) for x in (cov or {}).get("skipped", []))) if (cov or {}).get("skipped") else "",
+        "flow_coverage": flow_cov,
+        "not_assessed_flows": not_assessed_flows,
+        "not_assessed_line": ("Not assessed: " + "; ".join(na_parts)) if na_parts else "",
     }
     s = json.dumps(out, indent=2)
     if a.out:
-        open(a.out, "w").write(s + "\n"); print("wrote %s (verdict %s, score %d %s)" % (a.out, verdict, score, g))
+        with open(a.out, "w", encoding="utf-8") as fh:
+            fh.write(s + "\n")
+        print("wrote %s (verdict %s, score %d %s)" % (a.out, verdict, score, g))
     else:
         print(s)
     return 0

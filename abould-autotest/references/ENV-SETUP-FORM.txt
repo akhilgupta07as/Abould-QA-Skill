@@ -1,0 +1,31 @@
+# Test Environment Setup Request (for Developers)
+# Send this once at intake when any item in SKILL.md section 1b is Missing or Unknown.
+# NEVER paste real user passwords, live API keys, or production card/bank numbers here.
+
+PROJECT:
+TARGET_STAGING_URL:
+ENVIRONMENT_CONFIRMATION (confirm staging has NO real users, and list allowed test writes):
+
+1. TEST ACCOUNTS (at least 1 per role + 1 counterpart account so two roles can interact):
+   - Role 1 (e.g. client A): login method / seed ref (do NOT paste password in chat)
+   - Role 2 (e.g. client B / counterpart):
+   - Role 3 (e.g. provider A, verified):
+   - Role 4 (e.g. provider B, unverified/pending):
+   - Admin access (staging admin login ref or who approves/resolves test records):
+
+2. PAYMENT TEST MODE:
+   - Gateway name (e.g. Stripe, Razorpay, QPay):
+   - Confirm test/sandbox keys ONLY on staging (yes/no):
+   - Test card / sandbox payer method allowed:
+   - Webhook forwarding / event resend access (Stripe CLI / dashboard):
+
+3. OTP / EMAIL / PUSH SANDBOX:
+   - Fixed test phone numbers & OTP codes (e.g. Firebase test numbers):
+   - Test email inbox (Mailtrap / dev sink; avoid public inboxes for sensitive invites):
+
+4. CLOCK / TIME-GATED FLOWS:
+   - Short test timers or expiry override available on staging? (yes/no, or 24h retest):
+
+5. FENCES & RATE LIMITS:
+   - Endpoints/buttons agents must NEVER call (e.g. real payout setup, cron, reset):
+   - Shared rate limit (requests/sec across all agents):

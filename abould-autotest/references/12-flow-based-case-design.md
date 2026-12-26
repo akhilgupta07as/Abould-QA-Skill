@@ -150,6 +150,11 @@ Pause or delete service, change price, change availability or day off, approve o
 ### 6.15 Reconciliation and abuse
 Ledger invariants I1 to I8 after a batch of 10 mixed orders (paid, cancelled, partly refunded, disputed); sum of provider balances + withdrawals + commission + tax - refunds equals the sum paid; admin or report totals equal user totals; business-logic abuse: own-service booking, price or commission tampering, repeated cancel and rebook to dodge the fee, withdrawing while a dispute is open, IDOR on orders, payments and chats.
 
+### 6.16 Subscriptions, proration, tips, and multi-currency FX
+- **Subscriptions & billing lifecycle:** trial start, `trial_will_end` notification, trial conversion to active, renewal success and renewal failure (dunning -> `past_due` -> `unpaid`), cancel at period end vs immediate cancel, pause and resume; upgrade/downgrade mid-cycle proration checked with exact day-count arithmetic (`unused_old_credit` vs `new_period_charge`, see Stripe Billing testing docs).
+- **Tips & gratuities (marketplace/delivery):** tip added before and after completion, 100 percent of tip goes to provider (commission 0 percent on tip unless documented otherwise), tax excluded from tip unless required by jurisdiction, refund rule on tip (full cancel vs partial service dispute).
+- **Multi-currency & FX:** display currency vs settlement currency, ISO 4217 minor units (0-decimal JPY/MNT, 2-decimal USD/CAD/INR, 3-decimal KWD/BHD), FX rate locked at order/quote time so a later rate change never alters an active booking, refund uses the original transaction rate or explicitly documented policy without silent cent drift.
+
 ## 7. Writes: write the case anyway, then run it or plan it
 1. **Write every case.** Never drop a flow because it needs writes, money or a second account. The flow map and the coverage table must show the full set.
 2. **Set `env_need`** on each case: `none` (read only), `two_accounts` (act and receive), `writes` (creates data on a test environment the project allows), `test_payment_mode` (gateway test keys or sandbox method), `admin_access` (approve, resolve, set rates), `clock` (time-gated: window boundaries, auto-expiry), `owner_rule` (needs an owner answer for the expected value), `real_bank` (owner-only bank step).

@@ -149,7 +149,12 @@ def main(argv=None):
             print((gate.stdout + gate.stderr).strip()[-1500:]); return 11
         steps = [("validate", py + [os.path.join(HERE, "validate_findings.py"), os.path.join(qa, "findings"), os.path.join(qa, "results")] + (["--cases", os.path.join(qa, "cases.csv")] if os.path.exists(os.path.join(qa, "cases.csv")) else [])),
                  ("merge", py + [os.path.join(HERE, "merge_findings.py"), "--in", os.path.join(qa, "findings"), "--in", os.path.join(qa, "results"), "--out", os.path.join(qa, "merged.json")]),
-                 ("report data", py + [os.path.join(HERE, "build_report_skeleton.py"), "--merged", os.path.join(qa, "merged.json")] + (["--coverage", os.path.join(qa, "coverage.json")] if os.path.exists(os.path.join(qa, "coverage.json")) else []) + (["--ledger", os.path.join(qa, "ledger.jsonl")] if os.path.exists(os.path.join(qa, "ledger.jsonl")) else []) + ["--out", os.path.join(qa, "report_data.json")]),
+                 ("report data", py + [os.path.join(HERE, "build_report_skeleton.py"), "--merged", os.path.join(qa, "merged.json")]
+                  + (["--coverage", os.path.join(qa, "coverage.json")] if os.path.exists(os.path.join(qa, "coverage.json")) else [])
+                  + (["--ledger", os.path.join(qa, "ledger.jsonl")] if os.path.exists(os.path.join(qa, "ledger.jsonl")) else [])
+                  + (["--flows", os.path.join(qa, "flows.csv"), "--cases", os.path.join(qa, "cases.csv")]
+                     if os.path.exists(os.path.join(qa, "flows.csv")) and os.path.exists(os.path.join(qa, "cases.csv")) else [])
+                  + ["--out", os.path.join(qa, "report_data.json")]),
                  ("pdf and workbook", [sys.executable, os.path.join(HERE, "qa_report_pdf.py"), "--merged", os.path.join(qa, "merged.json"), "--data", os.path.join(qa, "report_data.json"), "--evidence-root", qa]
                   + (["--project", os.path.join(qa, "project.yaml")] if os.path.exists(os.path.join(qa, "project.yaml")) else []) + (["--cases", os.path.join(qa, "cases.csv")] if os.path.exists(os.path.join(qa, "cases.csv")) else []) + extra + a.rest)]
         for name, cmd in steps:

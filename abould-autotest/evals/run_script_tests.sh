@@ -197,6 +197,45 @@ o=$($PY $S/build_report_skeleton.py --merged $T/merged.json --coverage $FX/cover
 o2=$($PY $S/build_report_skeleton.py --merged $T/merged.json --coverage $FX/coverage.json | python3 -c "import sys,json;d=json.load(sys.stdin)['spot_check'];print(len(d['findings']),len(d['passes']))")
 chk "spot check picks (4 confirmed -> 4, 1 pass -> 1), deterministic" "$o|$o2" "4 1|4 1"
 chk "no coverage -> NOT ASSESSABLE" "$(v ready.json | cut -d' ' -f1,2)" "NOT ASSESSABLE"
+fc=$($PY $S/build_report_skeleton.py --merged $T/merged.json --coverage $FX/coverage-clean.json --flows $FF/flows.csv --cases $FF/cases-good.csv | python3 -c "import sys,json;d=json.load(sys.stdin);print(len(d['flow_coverage']),len(d['not_assessed_flows']),'FL-01' in d['not_assessed_line'])")
+chk "flow_coverage and not_assessed_flows built from --flows/--cases" "$fc" "3 3 True"
+
+echo "## mock_gateway.py"
+MGPORT=8768
+python3 mock_gateway.py --port $MGPORT >$T/mg.log 2>&1 & MGPID=$!
+sleep 0.8
+mg_out=$(python3 - $MGPORT <<'PYMG'
+import json, sys, urllib.error, urllib.request
+B = "http://127.0.0.1:" + sys.argv[1]
+def call(method, path, body=None, headers=None):
+    data = body if isinstance(body, (bytes, bytearray)) else (json.dumps(body).encode() if body is not None else None)
+    hdrs = dict(headers or {})
+    if body is not None and not isinstance(body, (bytes, bytearray)):
+        hdrs.setdefault("Content-Type", "application/json")
+    req = urllib.request.Request(B + path, method=method, data=data, headers=hdrs)
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return r.status, json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read().decode())
+st_h, h = call("GET", "/health")
+st1, c1 = call("POST", "/v1/charges", {"amount": 9040, "currency": "cad", "commission_bps": 1000}, {"Idempotency-Key": "k1"})
+st2, c2 = call("POST", "/v1/charges", {"amount": 9040, "currency": "cad", "commission_bps": 1000}, {"Idempotency-Key": "k1"})
+st_d, cd = call("POST", "/v1/charges", {"amount": 9040, "card": "4000000000000002"})
+st_3a, c3 = call("POST", "/v1/charges", {"amount": 1000, "card": "4000000000003220"})
+st_3b, c3b = call("POST", f"/v1/charges/{c3['id']}/confirm_3ds", {})
+st_r1, r1 = call("POST", "/v1/refunds", {"charge_id": c1["id"], "amount": 4520})
+st_r2, r2 = call("POST", "/v1/refunds", {"charge_id": c1["id"], "amount": 5000})
+_, led = call("GET", "/v1/balance_transactions")
+raw_evt = b'{"id":"evt_1","type":"charge.succeeded"}'
+_, sig = call("POST", "/v1/webhooks/sign", raw_evt)
+st_v1, _ = call("POST", "/v1/webhooks/verify", raw_evt, {"Stripe-Signature": sig["signature"]})
+st_v2, _ = call("POST", "/v1/webhooks/verify", b'{"id":"evt_1","type":"tampered"}', {"Stripe-Signature": sig["signature"]})
+print(st_h, h["ok"], c1["id"] == c2["id"], c1["commission"], c1["provider_share"], st_d, cd["error"]["code"], st_3a, c3["status"], st_3b, c3b["status"], st_r1, st_r2, led["total"], st_v1, st_v2)
+PYMG
+)
+kill $MGPID 2>/dev/null; wait $MGPID 2>/dev/null
+chk "mock gateway: health, idempotency, split, decline, 3DS, refund cap, ledger, webhook verify" "$mg_out" "200 True True 904 8136 402 card_declined 200 requires_action 200 succeeded 200 400 3 200 400"
 
 echo "## qa_browser_guard.js"
 if command -v node >/dev/null 2>&1; then

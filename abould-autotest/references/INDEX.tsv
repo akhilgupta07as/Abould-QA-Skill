@@ -205,7 +205,7 @@ file	section	title	start	end
 08-run-lessons-and-patterns.md	C	Checks that earlier lists were missing (add to the plan when the stack applies)	83	105
 08-run-lessons-and-patterns.md	D	Report and evidence rules	106	119
 08-run-lessons-and-patterns.md	E	Environment items to demand at intake (beyond section 1b of SKILL.md)	120	131
-08-run-lessons-and-patterns.md	F	Lessons from the Netly run (URL only, browser pane, one account with two roles)	132	156
+08-run-lessons-and-patterns.md	F	Lessons from the Netly run (URL only, browser pane, one account with two roles)	132	158
 09-templates.md	Table	of contents	7	23
 09-templates.md	0	Conventions	24	68
 09-templates.md	T1	Finding record	69	224
@@ -281,8 +281,8 @@ file	section	title	start	end
 12-flow-based-case-design.md	3	Finding the hidden rules when there is no PRD	45	56
 12-flow-based-case-design.md	4	Turning flows into cases (six techniques, in this order)	57	76
 12-flow-based-case-design.md	5	Money cases: oracle, assumptions, invariants	77	94
-12-flow-based-case-design.md	6	Case library (adapt names, numbers and roles; delete nothing silently)	95	152
-12-flow-based-case-design.md	7	Writes: write the case anyway, then run it or plan it	153	161
-12-flow-based-case-design.md	8	Lint rules (what `scripts/check_cases.py` checks)	162	179
-12-flow-based-case-design.md	9	Lead self-review questions (answer all, in `qa/case-review.md`, before cases are accepted)	180	193
-12-flow-based-case-design.md	10	Sources (checked at the time of writing; thresholds and examples here are defaults, not law)	194	203
+12-flow-based-case-design.md	6	Case library (adapt names, numbers and roles; delete nothing silently)	95	157
+12-flow-based-case-design.md	7	Writes: write the case anyway, then run it or plan it	158	166
+12-flow-based-case-design.md	8	Lint rules (what `scripts/check_cases.py` checks)	167	184
+12-flow-based-case-design.md	9	Lead self-review questions (answer all, in `qa/case-review.md`, before cases are accepted)	185	198
+12-flow-based-case-design.md	10	Sources (checked at the time of writing; thresholds and examples here are defaults, not law)	199	208

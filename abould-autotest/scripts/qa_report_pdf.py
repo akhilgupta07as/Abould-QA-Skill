@@ -374,6 +374,20 @@ def build_pdf(a, M, D, proj, T, root):
     if skipped:
         S += [P("Skipped because of missing input", H2), tbl([["Type", "Reason", "What unlocks it", "Who"]] +
               [[tt(x.get("type")), tt(x.get("reason")), tt(x.get("unlocks")), tt(x.get("who"))] for x in skipped], [44 * mm, 30 * mm, 60 * mm, 40 * mm])]
+    flow_cov = D.get("flow_coverage") or []
+    if flow_cov:
+        fc_rows = [["Flow", "Pri", "Cases", "E2E", "Transitions", "Run", "Pass", "Fail", "Blocked"]]
+        for x in flow_cov:
+            st_col = "#B42318" if x.get("not_assessed") else TXT
+            fc_rows.append([
+                Paragraph('<font color="%s">%s %s</font>' % (st_col, tt(x.get("flow_id")), tt(x.get("name"))), CELL),
+                tt(x.get("priority")), x.get("cases", 0), x.get("e2e", 0),
+                "%d/%d" % (x.get("transitions_covered", 0), x.get("transitions_total", 0)),
+                x.get("run", 0), x.get("passed", 0), x.get("failed", 0), x.get("planned_blocked", 0),
+            ])
+        S += [P("Major flow coverage", H2), tbl(fc_rows, [56 * mm, 10 * mm, 13 * mm, 11 * mm, 22 * mm, 12 * mm, 13 * mm, 13 * mm, 24 * mm])]
+        if D.get("not_assessed_flows"):
+            S.append(callout("<b>Not assessed flows (0 run cases):</b> " + tt("; ".join(D["not_assessed_flows"])), "#FDECEA", "#B42318"))
     S.append(PageBreak())
 
     # ---- scorecard
@@ -501,6 +515,13 @@ def build_xlsx(a, M, D, proj, T, root):
     cov = D.get("coverage") or {}
     sheet("Coverage", ["Measure", "Total", "Tested", "Failed"], [["P0 cases", (cov.get("p0") or {}).get("total"), (cov.get("p0") or {}).get("tested"), (cov.get("p0") or {}).get("failed")],
                                                                     ["P1 cases", (cov.get("p1") or {}).get("total"), (cov.get("p1") or {}).get("tested"), ""]], [20, 10, 10, 10])
+    if D.get("flow_coverage"):
+        sheet("Flow Coverage", ["Flow ID", "Name", "Priority", "Cases", "E2E", "Transitions", "Run", "Passed", "Failed", "Planned Blocked", "Not Assessed", "Unblock Ask"],
+              [[x.get("flow_id"), x.get("name"), x.get("priority"), x.get("cases", 0), x.get("e2e", 0),
+                "%d/%d" % (x.get("transitions_covered", 0), x.get("transitions_total", 0)),
+                x.get("run", 0), x.get("passed", 0), x.get("failed", 0), x.get("planned_blocked", 0),
+                "Yes" if x.get("not_assessed") else "No", x.get("unblock_ask") or ""] for x in D["flow_coverage"]],
+              [10, 32, 9, 8, 8, 12, 8, 8, 8, 14, 12, 36])
     if cov.get("performance"):
         sheet("Performance Results", ["Flow", "Endpoint", "Load", "Median", "p95", "Error rate", "Result", "Note"], [list(map(str, p)) if isinstance(p, list) else [p.get(k, "") for k in ("flow", "endpoint", "load", "median", "p95", "error_rate", "result", "note")] for p in cov["performance"]], [16, 22, 20, 10, 10, 10, 10, 34])
     nt = [[x if isinstance(x, str) else x.get("item"), "Not tested", "" if isinstance(x, str) else x.get("reason", ""), "", "", ""] for x in cov.get("not_tested") or []]
