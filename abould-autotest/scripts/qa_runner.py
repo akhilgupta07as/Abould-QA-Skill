@@ -54,12 +54,15 @@ def load(qa):
     p = os.path.join(qa, "state.json")
     if not os.path.exists(p):
         sys.exit("no qa/state.json: run init first")
-    return json.load(open(p, encoding="utf-8"))
+    with open(p, encoding="utf-8") as fh:
+        return json.load(fh)
 
 
 def save(qa, st):
     p = os.path.join(qa, "state.json"); tmp = p + ".tmp"
-    json.dump(st, open(tmp, "w", encoding="utf-8"), indent=1); os.replace(tmp, p)
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(st, fh, indent=1)
+    os.replace(tmp, p)
 
 
 def reap_state(qa, st):
@@ -88,11 +91,13 @@ def render(qa, st):
              "needs lead: %s" % (", ".join("%s (%s)" % (k, ps[k]["note"]) for k in ps if ps[k]["status"] == "needs_lead") or "none"),
              "session budget: %d of %d packets started" % (st["session_started"], st["budget"]["max_packets"]),
              "P0 packets left: %d" % sum(1 for p in ps.values() if p["priority"] == "P0" and p["status"] != "done")]
-    open(os.path.join(qa, "PROGRESS.md"), "w", encoding="utf-8").write("# Progress\n\n" + "\n".join("- " + l for l in lines) + "\n")
+    with open(os.path.join(qa, "PROGRESS.md"), "w", encoding="utf-8") as fh:
+        fh.write("# Progress\n\n" + "\n".join("- " + l for l in lines) + "\n")
     rows = ["| Packet | Priority | Module | Cases | Status | Agent | Attempts |", "|---|---|---|---|---|---|---|"]
     for k, p in ps.items():
         rows.append("| %s | %s | %s | %d | %s | %s | %d |" % (k, p["priority"], p["module"], len(p["cases"]), p["status"], p["agent"], p["attempts"]))
-    open(os.path.join(qa, "STATE.md"), "w", encoding="utf-8").write("# State (generated from state.json)\n\nResume with: qa_runner.py next --agent NAME\n\n" + "\n".join(rows) + "\n")
+    with open(os.path.join(qa, "STATE.md"), "w", encoding="utf-8") as fh:
+        fh.write("# State (generated from state.json)\n\nResume with: qa_runner.py next --agent NAME\n\n" + "\n".join(rows) + "\n")
     return lines
 
 
@@ -110,7 +115,8 @@ def main(argv=None):
     if a.cmd == "init":
         path = a.cases or os.path.join(qa, "cases.csv")
         try:
-            rows = list(csv.DictReader(open(path, encoding="utf-8")))
+            with open(path, encoding="utf-8") as fh:
+                rows = list(csv.DictReader(fh))
         except OSError as e:
             print("cannot read cases: %s" % e, file=sys.stderr); return 2
         rows = [r for r in rows if r.get("case_id")]
@@ -151,7 +157,8 @@ def main(argv=None):
             print("%-17s %s" % (name, "ok" if r.returncode == 0 else "FAILED (exit %d)" % r.returncode))
             if r.returncode != 0:
                 print((r.stdout + r.stderr).strip()[-1200:]); return 1
-        open(os.path.join(qa, ".finished"), "w").write(str(now()) + "\n")
+        with open(os.path.join(qa, ".finished"), "w", encoding="utf-8") as fh:
+            fh.write(str(now()) + "\n")
         return 0
 
     with Lock(qa):
@@ -165,11 +172,14 @@ def main(argv=None):
         elif a.cmd == "next":
             free = [k for k, p in ps.items() if p["status"] == "pending"]
             if free and st["session_started"] >= st["budget"]["max_packets"]:
-                print("session budget reached (%d packets started). Run status, tell the owner how to resume, stop cleanly." % st["session_started"]); rc = 7; open(os.path.join(qa, "BUDGET_REACHED"), "w").write("budget\n")
+                print("session budget reached (%d packets started). Run status, tell the owner how to resume, stop cleanly." % st["session_started"]); rc = 7
+                with open(os.path.join(qa, "BUDGET_REACHED"), "w", encoding="utf-8") as fh:
+                    fh.write("budget\n")
             elif free:
                 [os.remove(os.path.join(qa, f)) for f in ("BUDGET_REACHED", ".budget_stop_given") if os.path.exists(os.path.join(qa, f))]; k = free[0]; p = ps[k]; p.update(status="claimed", agent=a.agent, claimed_at=now(), heartbeat_at=now()); st["session_started"] += 1
                 os.makedirs(os.path.join(qa, "claims"), exist_ok=True)
-                json.dump({"packet": k, "agent": a.agent, "claimed_at": p["claimed_at"], "heartbeat_at": p["heartbeat_at"]}, open(os.path.join(qa, "claims", k + ".json"), "w"))
+                with open(os.path.join(qa, "claims", k + ".json"), "w", encoding="utf-8") as fh:
+                    json.dump({"packet": k, "agent": a.agent, "claimed_at": p["claimed_at"], "heartbeat_at": p["heartbeat_at"]}, fh)
                 print(json.dumps({"packet": k, "priority": p["priority"], "module": p["module"], "cases": p["cases"], "attempt": p["attempts"] + 1,
                                   "write_to": {"findings": "qa/findings/%s.json" % k, "results": "qa/results/%s.json" % k, "checkpoint": "qa/checkpoints/%s.md" % k}}))
             elif any(p["status"] == "claimed" for p in ps.values()):
@@ -188,7 +198,9 @@ def main(argv=None):
             else:
                 rp = os.path.join(qa, "results", a.packet + ".json")
                 try:
-                    data = json.load(open(rp, encoding="utf-8")); data = data.get("results", data) if isinstance(data, dict) else data
+                    with open(rp, encoding="utf-8") as fh:
+                        data = json.load(fh)
+                    data = data.get("results", data) if isinstance(data, dict) else data
                     have = {r.get("case_id") for r in data if isinstance(r, dict)}
                 except (OSError, ValueError):
                     have = set()

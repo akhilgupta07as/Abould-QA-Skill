@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproduces the 8 seeded bugs with curl against the local sample app. Localhost only.
+# Reproduces the 11 seeded bugs with curl against the local sample app. Localhost only.
 # Usage: ./reproduce.sh [port]   (start the app first: python3 app.py --port 8765)
 set -u
 P="${1:-8765}"; B="http://127.0.0.1:$P"
@@ -39,5 +39,17 @@ print(b+"."+hmac.new(s.encode(),b.encode(),hashlib.sha256).hexdigest())
 PY
 )
 r=$(C -X POST -H "Authorization: Bearer $F" $B/api/profile -d '{"name":"admin"}'); echo "$r" | grep -q '"id": 3' && ok SB-08 "forged admin token with the hard-coded secret accepted" || no SB-08 "$r"
+# SB-09: booking split mismatch (commission 8.0 + provider_share 68.0 != subtotal 80.0)
+C -X POST $B/api/_reset >/dev/null
+r=$(C -X POST -H "Authorization: Bearer $A" $B/api/bookings -d '{"hours":2,"rate":40}')
+echo "$r" | grep -q '"provider_share": 68.0' && ok SB-09 "booking split lost 5%: commission 8.0 + share 68.0 != subtotal 80.0" || no SB-09 "$r"
+# SB-10: illegal booking state transition completed -> requested
+C -X POST -H "Authorization: Bearer $A" $B/api/bookings/1/transition -d '{"status":"completed"}' >/dev/null
+r=$(C -X POST -H "Authorization: Bearer $A" $B/api/bookings/1/transition -d '{"status":"requested"}')
+echo "$r" | grep -q '"status": "requested"' && ok SB-10 "completed booking reverted to requested" || no SB-10 "$r"
+# SB-11: over-refund beyond booking total (90.40)
+C -X POST -H "Authorization: Bearer $A" $B/api/bookings/1/refund -d '{"amount":60}' >/dev/null
+r=$(C -X POST -H "Authorization: Bearer $A" $B/api/bookings/1/refund -d '{"amount":60}')
+echo "$r" | grep -q '"refunded_total": 120.0' && ok SB-11 "two refunds of 60 gave refunded_total 120.0 > total 90.40" || no SB-11 "$r"
 C -X POST $B/api/_reset >/dev/null
 echo "reproduced=$pass not_reproduced=$fail"; [ $fail -eq 0 ]

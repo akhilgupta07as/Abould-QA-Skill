@@ -101,6 +101,7 @@ has "explicit equation mismatch caught" "computes to 130.00, wrote 135.00" "$o"
 has "invariant I1 mismatch caught" "money invariant I1 mismatch" "$o"
 has "invariant I2 mismatch caught" "money invariant I2 mismatch" "$o"
 has "tax rate rounding mismatch caught" "tax rate math mismatch" "$o"
+has "ledger invariant mismatch caught" "ledger invariant mismatch" "$o"
 $PY $S/check_cases.py --cases $FF/cases-good.csv --flows $FF/flows.csv --case-review $FF/case-review-good.md >/dev/null; chk "valid case-review passes" $? 0
 o=$($PY $S/check_cases.py --cases $FF/cases-good.csv --case-review $FF/case-review-bad.md); chk "incomplete case-review fails (exit 1)" $? 1
 has "placeholder answer caught" "empty or placeholder answer" "$o"
@@ -109,10 +110,11 @@ has "missing question caught" "missing self-review question 3" "$o"
 echo "## sample app + qa_http.py"
 python3 sample-app/app.py --port $PORT >$T/app.log 2>&1 & APP=$!
 sleep 1
-o=$(bash sample-app/reproduce.sh $PORT); rc=$?; chk "all 8 seeded bugs reproduce with curl" $rc 0; has "reproduce summary" "reproduced=8 not_reproduced=0" "$o"
+o=$(bash sample-app/reproduce.sh $PORT); rc=$?; chk "all 11 seeded bugs reproduce with curl" $rc 0; has "reproduce summary" "reproduced=11 not_reproduced=0" "$o"
 echo "$o" | sed 's/^/    /'
 L=$T/qa/ledger.jsonl; Q="$PY $S/qa_http.py --config $FX/project.yaml --ledger $L --agent eval"
 o=$($Q GET http://127.0.0.1:$PORT/health); chk "allowlisted GET works" $? 0; has "body returned" '"ok": true' "$o"
+$Q --out $T/nested/out/health.json GET http://127.0.0.1:$PORT/health >/dev/null; chk "--out creates missing parent dirs" $? 0; has "--out file contains body" '"ok": true' "$(cat $T/nested/out/health.json)"
 $Q GET http://127.0.0.1:9/ >/dev/null 2>&1; chk "non-allowlisted port refused" $? 2
 $Q GET http://example.org/ >/dev/null 2>&1; chk "outside host refused (never sent)" $? 2
 $Q --allow prod.example.test GET https://prod.example.test/ >/dev/null 2>&1; chk "production host needs --read-only" $? 2

@@ -144,6 +144,16 @@ def verify_money_math(cases, errors):
             if calc_comm != comm:
                 errors.append("%s: commission rate math mismatch: %s%% of %s = %s, wrote commission %s"
                               % (cid, next(iter(comm_rates)), sub, calc_comm, comm))
+        chg = _first_money_label(pos_exp, r"(?i)\bcharged\s*(?:is|=|:)?\s*(\d+\.\d{2})\b")
+        ref = _first_money_label(pos_exp, r"(?i)\brefunded\s*(?:is|=|:)?\s*(\d+\.\d{2})\b")
+        kept = _first_money_label(pos_exp, r"(?i)\bkept\s*(?:is|=|:)?\s*(\d+\.\d{2})\b")
+        prov = _first_money_label(pos_exp, r"(?i)\bprovider\s*(?:is|=|:)?\s*(\d+\.\d{2})\b")
+        if chg is not None and ref is not None and kept is not None and chg - ref != kept:
+            errors.append("%s: ledger invariant mismatch: charged %s - refunded %s = %s, wrote kept %s"
+                          % (cid, chg, ref, chg - ref, kept))
+        if kept is not None and comm is not None and prov is not None and tax is not None and comm + prov + tax != kept:
+            errors.append("%s: ledger split mismatch: commission %s + provider %s + tax %s = %s, wrote kept %s"
+                          % (cid, comm, prov, tax, comm + prov + tax, kept))
 
 
 def check_case_review(path, errors):

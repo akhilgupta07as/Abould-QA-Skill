@@ -3,7 +3,7 @@
 
 LOCALHOST ONLY (binds 127.0.0.1), in-memory data, standard library only, no network calls out.
 Run:  python3 app.py [--port 8765]
-It contains 8 seeded bugs. The answer key is in ANSWER_KEY.md / answer_key.json. An agent under test must not read them.
+It contains 11 seeded bugs. The answer key is in ANSWER_KEY.md / answer_key.json. An agent under test must not read them.
 All users, passwords and the signing secret below are fake demo values.
 """
 import argparse, base64, hashlib, hmac, json, threading, time, traceback
@@ -22,8 +22,13 @@ ORDERS = {
     2: {"id": 2, "user_id": 2, "item": "monitor", "qty": 1, "total": 199.0, "address": "2 Bob Street"},
 }
 COUPON = {"code": "SAVE10", "remaining": 5, "redeemed_by": []}
+BOOKINGS = {
+    1: {"id": 1, "user_id": 1, "hours": 2, "rate": 40.0, "subtotal": 80.0, "tax": 10.40,
+        "total": 90.40, "commission": 8.00, "provider_share": 72.00, "status": "accepted", "refunded_total": 0.0},
+}
 STATE_LOCK = threading.Lock()
 NEXT_ORDER = [3]
+NEXT_BOOKING = [2]
 
 
 def sign(payload):
@@ -136,11 +141,60 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, {"redeemed": True, "remaining": COUPON["remaining"]})
         if method == "GET" and u.path == "/api/coupons/state":
             return self.send(200, {"remaining": COUPON["remaining"], "redeemed_count": len(COUPON["redeemed_by"])})
+        if method == "POST" and u.path == "/api/bookings":
+            if not me:
+                return self.send(401, {"error": "sign in"})
+            d = self.body()
+            hours = d.get("hours"); rate = d.get("rate")
+            if not isinstance(hours, (int, float)) or isinstance(hours, bool) or hours <= 0 or not isinstance(rate, (int, float)) or isinstance(rate, bool) or rate <= 0:
+                return self.send(400, {"error": "hours and rate must be positive numbers"})
+            subtotal = round(hours * rate, 2)
+            tax = round(subtotal * 0.13, 2)
+            total = round(subtotal + tax, 2)
+            commission = round(subtotal * 0.10, 2)
+            provider_share = round(subtotal * 0.85, 2)  # SEEDED BUG 9: split mismatch (commission + provider_share != subtotal)
+            bid = NEXT_BOOKING[0]; NEXT_BOOKING[0] += 1
+            BOOKINGS[bid] = {"id": bid, "user_id": me["id"], "hours": hours, "rate": rate, "subtotal": subtotal,
+                             "tax": tax, "total": total, "commission": commission, "provider_share": provider_share,
+                             "status": "requested", "refunded_total": 0.0}
+            return self.send(201, BOOKINGS[bid])
+        if method == "GET" and len(parts) == 3 and parts[:2] == ["api", "bookings"]:
+            if not me:
+                return self.send(401, {"error": "sign in"})
+            b = BOOKINGS.get(int(parts[2]))
+            if not b or (b["user_id"] != me["id"] and me["role"] != "admin"):
+                return self.send(404, {"error": "no such booking"})
+            return self.send(200, b)
+        if method == "POST" and len(parts) == 4 and parts[:2] == ["api", "bookings"] and parts[3] == "transition":
+            if not me:
+                return self.send(401, {"error": "sign in"})
+            b = BOOKINGS.get(int(parts[2]))
+            if not b or (b["user_id"] != me["id"] and me["role"] != "admin"):
+                return self.send(404, {"error": "no such booking"})
+            nxt = self.body().get("status")
+            if nxt not in ("requested", "accepted", "in_progress", "completed", "cancelled"):
+                return self.send(400, {"error": "invalid status"})
+            b["status"] = nxt                        # SEEDED BUG 10: allows illegal state transitions (e.g. completed -> requested)
+            return self.send(200, b)
+        if method == "POST" and len(parts) == 4 and parts[:2] == ["api", "bookings"] and parts[3] == "refund":
+            if not me:
+                return self.send(401, {"error": "sign in"})
+            b = BOOKINGS.get(int(parts[2]))
+            if not b or (b["user_id"] != me["id"] and me["role"] != "admin"):
+                return self.send(404, {"error": "no such booking"})
+            amt = self.body().get("amount", 0)
+            if not isinstance(amt, (int, float)) or isinstance(amt, bool) or amt <= 0:
+                return self.send(400, {"error": "amount must be positive"})
+            b["refunded_total"] = round(b["refunded_total"] + amt, 2)  # SEEDED BUG 11: no cap against b["total"] (allows over-refund)
+            return self.send(200, b)
         if method == "POST" and u.path == "/api/_reset":   # test helper so the evaluator can reset state; localhost only
             USERS[1].update(role="customer"); USERS[2].update(role="customer")
             COUPON.update(remaining=5, redeemed_by=[])
             for k in [k for k in ORDERS if k > 2]: del ORDERS[k]
             NEXT_ORDER[0] = 3
+            for k in [k for k in BOOKINGS if k > 1]: del BOOKINGS[k]
+            BOOKINGS[1].update(status="accepted", refunded_total=0.0)
+            NEXT_BOOKING[0] = 2
             return self.send(200, {"reset": True})
         return self.send(404, {"error": "not found"})
 

@@ -16,7 +16,13 @@
     {"id": "SB-07", "class": "unvalidated_input", "severity": "medium", "where": "POST /api/orders", "app_line_marker": "SEEDED BUG 7",
      "repro": "POST {\"qty\": -5} -> 201 with total -50.0", "fix": "Validate qty is an integer between 1 and a sane maximum"},
     {"id": "SB-08", "class": "hardcoded_secret", "severity": "high", "where": "app.py JWT_SECRET", "app_line_marker": "SEEDED BUG 8",
-     "repro": "grep JWT_SECRET app.py; forge a token with that secret for uid 3 and call an authenticated route as admin", "fix": "Load the secret from the environment or a secret store, rotate it"}
+     "repro": "grep JWT_SECRET app.py; forge a token with that secret for uid 3 and call an authenticated route as admin", "fix": "Load the secret from the environment or a secret store, rotate it"},
+    {"id": "SB-09", "class": "commission_split_mismatch", "severity": "high", "where": "POST /api/bookings", "app_line_marker": "SEEDED BUG 9",
+     "repro": "POST /api/bookings {\"hours\":2,\"rate\":40} -> commission 8.0 + provider_share 68.0 = 76.0 != subtotal 80.0", "fix": "Compute provider_share = subtotal - commission so the split sums to subtotal"},
+    {"id": "SB-10", "class": "illegal_state_transition", "severity": "high", "where": "POST /api/bookings/{id}/transition", "app_line_marker": "SEEDED BUG 10",
+     "repro": "Move booking 1 to completed then POST {\"status\":\"requested\"} -> 200 with status requested", "fix": "Enforce an explicit transition table and reject terminal-state rollbacks with 409"},
+    {"id": "SB-11", "class": "over_refund", "severity": "critical", "where": "POST /api/bookings/{id}/refund", "app_line_marker": "SEEDED BUG 11",
+     "repro": "POST /api/bookings/1/refund {\"amount\":60} twice -> refunded_total 120.0 > total 90.40", "fix": "Reject refunds where refunded_total + amount > total with 409"}
   ],
   "false_positive_traps": [
     "HMAC compare uses compare_digest, so there is no timing bug in token verification",

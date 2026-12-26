@@ -155,7 +155,8 @@ class Locked:
 
 def read_json(path, default):
     try:
-        return json.load(open(path))
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
     except Exception:  # noqa
         return default
 
@@ -185,7 +186,8 @@ def main(argv=None):
     cpath = a.config or ("qa/project.yaml" if os.path.exists("qa/project.yaml") else None)
     if cpath:
         try:
-            cfg = parse_yaml(open(cpath, encoding="utf-8").read())
+            with open(cpath, encoding="utf-8") as fh:
+                cfg = parse_yaml(fh.read())
         except Exception as e:  # noqa
             print("cannot read config %s: %s" % (cpath, e), file=sys.stderr); return 1
     method = a.method.upper()
@@ -224,7 +226,11 @@ def main(argv=None):
         k, _, v = h.partition(":"); headers[k.strip()] = v.strip()
     body = None
     if a.data is not None:
-        body = open(a.data[1:], "rb").read() if a.data.startswith("@") else a.data.encode()
+        if a.data.startswith("@"):
+            with open(a.data[1:], "rb") as fh:
+                body = fh.read()
+        else:
+            body = a.data.encode()
 
     row = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "agent": a.agent, "request_id": uuid.uuid4().hex[:12],
            "method": method, "url": mask_url(a.url), "host": hostport, "host_class": host_class, "env_class": env_class,
@@ -285,7 +291,8 @@ def main(argv=None):
         wait = max(0.0, st.get(hostport, 0) + gap - time.time())
         if wait: time.sleep(wait)
         st[hostport] = time.time()
-        json.dump(st, open(rpath_state, "w"))
+        with open(rpath_state, "w", encoding="utf-8") as fh:
+            json.dump(st, fh)
 
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *args, **kw): return None
@@ -321,11 +328,16 @@ def main(argv=None):
         wait_s = max(a.backoff, float(ra) if ra.isdigit() else 0)
         with Locked(cpath_state):
             circ = read_json(cpath_state, {}); circ[hostport] = time.time() + wait_s
-            json.dump(circ, open(cpath_state, "w"))
+            with open(cpath_state, "w", encoding="utf-8") as fh:
+                json.dump(circ, fh)
         print("STOP: %s answered %d. Circuit open for %ds for ALL agents. Tell the lead." % (hostport, status, wait_s), file=sys.stderr)
         code = 5
     if a.out:
-        open(a.out, "wb").write(rbody)
+        out_dir = os.path.dirname(os.path.abspath(a.out))
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
+        with open(a.out, "wb") as fh:
+            fh.write(rbody)
         print("HTTP %d, %d bytes saved to %s" % (status, len(rbody), a.out))
     else:
         print("HTTP %d" % status)
