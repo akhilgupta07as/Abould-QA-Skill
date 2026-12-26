@@ -110,18 +110,18 @@ file	section	title	start	end
 03-performance-reliability-mobile.md	95	Retry/timeout/backoff	772	790
 03-performance-reliability-mobile.md	96	Error handling	791	809
 03-performance-reliability-mobile.md	97	Idempotency	810	828
-03-performance-reliability-mobile.md	98	Concurrency/race	829	856
-03-performance-reliability-mobile.md	99	Data loss/durability	857	876
-03-performance-reliability-mobile.md	100	Graceful degradation	877	895
-03-performance-reliability-mobile.md	101	Disaster recovery drill	896	916
-03-performance-reliability-mobile.md	102	FPS/jank	917	943
-03-performance-reliability-mobile.md	103	Startup time	944	967
-03-performance-reliability-mobile.md	104	Animation	968	986
-03-performance-reliability-mobile.md	105	Scroll performance	987	1011
-03-performance-reliability-mobile.md	106	Shader/first-run jank	1012	1031
-03-performance-reliability-mobile.md	172	Regional reachability and market-profile testing	1032	1049
-03-performance-reliability-mobile.md	180	Loading-state simulation and skeleton screens	1050	1167
-03-performance-reliability-mobile.md	181	Perceived performance and smoothness under real conditions	1168	1290
+03-performance-reliability-mobile.md	98	Concurrency/race	829	858
+03-performance-reliability-mobile.md	99	Data loss/durability	859	878
+03-performance-reliability-mobile.md	100	Graceful degradation	879	897
+03-performance-reliability-mobile.md	101	Disaster recovery drill	898	918
+03-performance-reliability-mobile.md	102	FPS/jank	919	945
+03-performance-reliability-mobile.md	103	Startup time	946	969
+03-performance-reliability-mobile.md	104	Animation	970	988
+03-performance-reliability-mobile.md	105	Scroll performance	989	1013
+03-performance-reliability-mobile.md	106	Shader/first-run jank	1014	1033
+03-performance-reliability-mobile.md	172	Regional reachability and market-profile testing	1034	1051
+03-performance-reliability-mobile.md	180	Loading-state simulation and skeleton screens	1052	1169
+03-performance-reliability-mobile.md	181	Perceived performance and smoothness under real conditions	1170	1292
 04-api-database-code.md	38	API functional testing	18	57
 04-api-database-code.md	39	API schema/contract testing	58	99
 04-api-database-code.md	40	Consumer-driven contract testing	100	131
@@ -183,17 +183,17 @@ file	section	title	start	end
 05-ui-ux-accessibility-ai.md	169	Fallback behavior	609	633
 05-ui-ux-accessibility-ai.md	170	Output schema validity	634	657
 05-ui-ux-accessibility-ai.md	171	Multilingual quality	658	683
-06-payment-gateways.md	A	Global rules for every gateway in this file	13	41
-06-payment-gateways.md	B	QPay (Mongolia) merchant API v2	42	91
-06-payment-gateways.md	C	WeChat Pay (China market) - API v3	92	131
-06-payment-gateways.md	D	Alipay (China-market and cross-border)	132	166
-06-payment-gateways.md	E	Mongolian bank APIs and bank-transfer flows (brief)	167	199
-06-payment-gateways.md	F	Razorpay (India)	200	225
-06-payment-gateways.md	G	PayPal (sandbox)	226	250
-06-payment-gateways.md	H	Paystack (Nigeria, Ghana, South Africa, Kenya)	251	274
-06-payment-gateways.md	I	Flutterwave (Africa)	275	296
-06-payment-gateways.md	J	PayFast (South Africa)	297	319
-06-payment-gateways.md	K	What remains unverified (summary for the report)	320	326
+06-payment-gateways.md	A	Global rules for every gateway in this file	13	43
+06-payment-gateways.md	B	QPay (Mongolia) merchant API v2	44	93
+06-payment-gateways.md	C	WeChat Pay (China market) - API v3	94	133
+06-payment-gateways.md	D	Alipay (China-market and cross-border)	134	168
+06-payment-gateways.md	E	Mongolian bank APIs and bank-transfer flows (brief)	169	201
+06-payment-gateways.md	F	Razorpay (India)	202	227
+06-payment-gateways.md	G	PayPal (sandbox)	228	252
+06-payment-gateways.md	H	Paystack (Nigeria, Ghana, South Africa, Kenya)	253	276
+06-payment-gateways.md	I	Flutterwave (Africa)	277	298
+06-payment-gateways.md	J	PayFast (South Africa)	299	321
+06-payment-gateways.md	K	What remains unverified (summary for the report)	322	328
 07-stack-adaptation.md	A	Stack detection recipe	21	196
 07-stack-adaptation.md	B	Per-stack sheets	197	426
 07-stack-adaptation.md	C	Database sheets	427	575
@@ -205,7 +205,7 @@ file	section	title	start	end
 08-run-lessons-and-patterns.md	C	Checks that earlier lists were missing (add to the plan when the stack applies)	83	105
 08-run-lessons-and-patterns.md	D	Report and evidence rules	106	119
 08-run-lessons-and-patterns.md	E	Environment items to demand at intake (beyond section 1b of SKILL.md)	120	131
-08-run-lessons-and-patterns.md	F	Lessons from the Netly run (URL only, browser pane, one account with two roles)	132	158
+08-run-lessons-and-patterns.md	F	Lessons from the Netly run (URL only, browser pane, one account with two roles)	132	160
 09-templates.md	Table	of contents	7	23
 09-templates.md	0	Conventions	24	68
 09-templates.md	T1	Finding record	69	224

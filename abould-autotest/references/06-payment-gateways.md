@@ -24,6 +24,8 @@ Research date: 2026-12-13. Source quality is stated per gateway. Anything not co
 - Declined / failed / cancelled by user: order stays unpaid, retry possible, user-safe message.
 - Timeout / expired invoice or order: gateway side closed, app side expired, late payment handled (refund or manual review).
 - Duplicate callback: same event twice and 10 times concurrently -> one state change, one fulfilment, HTTP success every time.
+- Idempotency key parameter mismatch & 24h reuse: retrying the exact same POST with the same `Idempotency-Key` returns the original result without double-charging; reusing the same key with altered amount/parameters returns 400/422 instead of silently replaying (https://docs.stripe.com/api/idempotent_requests).
+- Connect transfers, capabilities & payout reversals (marketplace): verify connected account `stripe_transfers` capability is active before transfer; verify payout reversal (`v1/payouts/:id/reverse`) debits connected balance and handles negative balances cleanly when post-payout refunds/disputes occur (https://docs.stripe.com/connect/charges).
 - Callback signature forgery: missing, wrong, stale, body-modified signature -> rejected; and no state change.
 - Amount tampering: client-sent amount/currency ignored; callback amount != order amount -> not marked paid, alert raised.
 - Currency: only the order currency accepted; minor-unit conversion (MNT has no sub-unit in practice (unverified), CNY fen, INR paise, ZAR cents, NGN kobo).

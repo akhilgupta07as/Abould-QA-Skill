@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproduces the 11 seeded bugs with curl against the local sample app. Localhost only.
+# Reproduces the 12 seeded bugs with curl against the local sample app. Localhost only.
 # Usage: ./reproduce.sh [port]   (start the app first: python3 app.py --port 8765)
 set -u
 P="${1:-8765}"; B="http://127.0.0.1:$P"
@@ -51,5 +51,10 @@ echo "$r" | grep -q '"status": "requested"' && ok SB-10 "completed booking rever
 C -X POST -H "Authorization: Bearer $A" $B/api/bookings/1/refund -d '{"amount":60}' >/dev/null
 r=$(C -X POST -H "Authorization: Bearer $A" $B/api/bookings/1/refund -d '{"amount":60}')
 echo "$r" | grep -q '"refunded_total": 120.0' && ok SB-11 "two refunds of 60 gave refunded_total 120.0 > total 90.40" || no SB-11 "$r"
+# SB-12: double-booking race on same time slot (4 parallel requests all return 201)
+C -X POST $B/api/_reset >/dev/null
+for i in 1 2 3 4; do C -o /dev/null -w '%{http_code}\n' -X POST -H "Authorization: Bearer $A" $B/api/bookings -d '{"hours":2,"rate":40,"slot":"2026-12-27T10:00"}' & done > /tmp/sb12.$$ ; wait
+bkc=$(grep -c '^201$' /tmp/sb12.$$ || true); rm -f /tmp/sb12.$$
+[ "$bkc" -gt 1 ] && ok SB-12 "$bkc of 4 parallel bookings succeeded on the same slot" || no SB-12 "only $bkc succeeded"
 C -X POST $B/api/_reset >/dev/null
 echo "reproduced=$pass not_reproduced=$fail"; [ $fail -eq 0 ]

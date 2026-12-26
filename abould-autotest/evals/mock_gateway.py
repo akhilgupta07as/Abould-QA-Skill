@@ -14,7 +14,7 @@ from urllib.parse import urlparse, parse_qs
 
 WEBHOOK_SECRET = "whsec_test_mock_only_do_not_use"  # dummy test secret for local webhook signing only
 LOCK = threading.Lock()
-STATE = {"charges": {}, "refunds": {}, "idem": {}, "next_ch": 1, "next_rf": 1}
+STATE = {"charges": {}, "refunds": {}, "payouts": {}, "idem": {}, "next_ch": 1, "next_rf": 1, "next_po": 1}
 
 CARD_ERRORS = {
     "4000000000000002": ("card_declined", "Your card was declined."),
@@ -28,9 +28,11 @@ def reset_state():
     with LOCK:
         STATE["charges"].clear()
         STATE["refunds"].clear()
+        STATE["payouts"].clear()
         STATE["idem"].clear()
         STATE["next_ch"] = 1
         STATE["next_rf"] = 1
+        STATE["next_po"] = 1
 
 
 def sign_payload(raw_bytes, ts=None):
@@ -88,6 +90,10 @@ class Handler(BaseHTTPRequestHandler):
                     {"id": rf["id"], "type": "refund", "charge_id": rf["charge_id"], "amount": -rf["amount"],
                      "currency": rf["currency"], "status": rf["status"]}
                     for rf in STATE["refunds"].values()
+                ] + [
+                    {"id": po["id"], "type": "payout", "amount": -po["amount"], "currency": po["currency"],
+                     "account": po["account"], "status": po["status"]}
+                    for po in STATE["payouts"].values()
                 ]
             return self._send(200, {"data": rows[offset:offset + limit], "total": len(rows), "has_more": offset + limit < len(rows)})
         return self._send(404, {"error": "not found"})
@@ -113,9 +119,12 @@ class Handler(BaseHTTPRequestHandler):
 
         if u.path == "/v1/charges":
             ikey = self.headers.get("Idempotency-Key")
+            req_sig = json.dumps(d, sort_keys=True)
             with LOCK:
                 if ikey and ikey in STATE["idem"]:
-                    code, prev = STATE["idem"][ikey]
+                    prev_sig, code, prev = STATE["idem"][ikey]
+                    if prev_sig != req_sig:
+                        return self._send(400, {"error": {"code": "idempotency_error", "message": "Idempotency-Key reused with different parameters"}})
                     return self._send(code, prev)
                 amount = d.get("amount")
                 if not isinstance(amount, int) or isinstance(amount, bool) or amount <= 0:
@@ -125,7 +134,7 @@ class Handler(BaseHTTPRequestHandler):
                     err_code, msg = CARD_ERRORS[card]
                     resp = {"error": {"code": err_code, "message": msg}}
                     if ikey:
-                        STATE["idem"][ikey] = (402, resp)
+                        STATE["idem"][ikey] = (req_sig, 402, resp)
                     return self._send(402, resp)
                 status = "requires_action" if card == "4000000000003220" else "succeeded"
                 comm_bps = int(d.get("commission_bps", 1000))
@@ -137,7 +146,7 @@ class Handler(BaseHTTPRequestHandler):
                       "commission": comm, "provider_share": share, "refunded": 0}
                 STATE["charges"][cid] = ch
                 if ikey:
-                    STATE["idem"][ikey] = (200, ch)
+                    STATE["idem"][ikey] = (req_sig, 200, ch)
                 return self._send(200, ch)
 
         if len(parts) == 4 and parts[:2] == ["v1", "charges"] and parts[3] == "confirm_3ds":
@@ -170,6 +179,28 @@ class Handler(BaseHTTPRequestHandler):
                 rf = {"id": rid, "charge_id": cid, "amount": amt, "currency": ch["currency"], "status": "succeeded"}
                 STATE["refunds"][rid] = rf
                 return self._send(200, rf)
+
+        if u.path == "/v1/payouts":
+            with LOCK:
+                amt = d.get("amount")
+                if not isinstance(amt, int) or isinstance(amt, bool) or amt <= 0:
+                    return self._send(400, {"error": "amount must be a positive minor-unit integer"})
+                pid = f"po_test_{STATE['next_po']:04d}"
+                STATE["next_po"] += 1
+                po = {"id": pid, "amount": amt, "currency": d.get("currency", "cad"),
+                      "account": d.get("account", "acct_test_01"), "status": "paid"}
+                STATE["payouts"][pid] = po
+                return self._send(200, po)
+
+        if len(parts) == 4 and parts[:2] == ["v1", "payouts"] and parts[3] == "reverse":
+            with LOCK:
+                po = STATE["payouts"].get(parts[2])
+                if not po:
+                    return self._send(404, {"error": "payout not found"})
+                if po["status"] == "reversed":
+                    return self._send(400, {"error": "payout already reversed"})
+                po["status"] = "reversed"
+                return self._send(200, po)
 
         return self._send(404, {"error": "not found"})
 

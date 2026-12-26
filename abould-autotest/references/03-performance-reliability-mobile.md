@@ -831,7 +831,9 @@ Key sources:
 **Preconditions**: staging; two or more clients/sessions.
 **Checks**
 - [ ] Two users edit the same record; last-write-wins vs conflict detection (ETag/version).
-- [ ] N parallel requests to buy the last item/redeem one coupon/withdraw balance: exactly one succeeds.
+- [ ] N parallel requests to buy the last item/redeem one coupon/book the same slot/withdraw balance: exactly one succeeds (409/422 for conflicts), no duplicate DB rows.
+- [ ] Overlapping booking ranges (10:00-12:00 vs 11:00-13:00) and cancel-vs-rebook races rejected or serialized atomically (unique constraint / `SELECT ... FOR UPDATE`).
+- [ ] Hold/TTL expiry vs late payment webhook: if slot hold expires before payment webhook settles, auto-refund or alert instead of creating a double booking; stale search/UI cache reads rejected by DB source of truth.
 - [ ] Parallel token refresh; parallel login; double submit (type 97).
 - [ ] DB transaction isolation (type 48): lost update, dirty/phantom reads.
 - [ ] Client: concurrent async calls updating state out of order (stale response overwrites newer); cancel previous search request.

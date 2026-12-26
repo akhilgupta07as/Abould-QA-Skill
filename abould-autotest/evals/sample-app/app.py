@@ -3,7 +3,7 @@
 
 LOCALHOST ONLY (binds 127.0.0.1), in-memory data, standard library only, no network calls out.
 Run:  python3 app.py [--port 8765]
-It contains 11 seeded bugs. The answer key is in ANSWER_KEY.md / answer_key.json. An agent under test must not read them.
+It contains 12 seeded bugs. The answer key is in ANSWER_KEY.md / answer_key.json. An agent under test must not read them.
 All users, passwords and the signing secret below are fake demo values.
 """
 import argparse, base64, hashlib, hmac, json, threading, time, traceback
@@ -153,10 +153,13 @@ class H(BaseHTTPRequestHandler):
             total = round(subtotal + tax, 2)
             commission = round(subtotal * 0.10, 2)
             provider_share = round(subtotal * 0.85, 2)  # SEEDED BUG 9: split mismatch (commission + provider_share != subtotal)
+            slot = d.get("slot")
+            if slot:
+                time.sleep(0.03)                     # SEEDED BUG 12: check-then-act race allows double-booking same slot
             bid = NEXT_BOOKING[0]; NEXT_BOOKING[0] += 1
             BOOKINGS[bid] = {"id": bid, "user_id": me["id"], "hours": hours, "rate": rate, "subtotal": subtotal,
                              "tax": tax, "total": total, "commission": commission, "provider_share": provider_share,
-                             "status": "requested", "refunded_total": 0.0}
+                             "slot": slot, "status": "requested", "refunded_total": 0.0}
             return self.send(201, BOOKINGS[bid])
         if method == "GET" and len(parts) == 3 and parts[:2] == ["api", "bookings"]:
             if not me:

@@ -6,8 +6,9 @@ runs it for the agent, so stopping does not depend on the agent remembering. Not
 wrote about itself: the type plan is recomputed from qa/project.yaml, pass numbers come from the results, and every
 "done" needs evidence on disk.
 
-Usage:  qa_stopgate.py --qa qa [--message FILE] [--json]
+Usage:  qa_stopgate.py --qa qa [--message FILE] [--json] [--flow-gate]
 Exit:   0 DONE | 10 OWNER_ONLY (one batched ask) | 1 KEEP_WORKING or REWRITE_MESSAGE | 2 usage
+Optional --flow-gate enforces draft flow-based rules (R19, R20, R23, R24, R27) for owner review.
 
 Rules (each prints as [Rn]):
  R1  case has no result, or status is not pass/fail/blocked (not_run, deferred, waived, bogus ...)
@@ -268,13 +269,71 @@ def plan_checks(qa, cases, results, work, catalog=None):
 URL_ONLY_TYPES = {11, 19, 30, 151, 152, 157, 172}
 
 
+def flow_gate_checks(qa, cases, results, work):
+    """Draft flow-based gate checks (R19, R20, R23, R24, R27) enabled by --flow-gate."""
+    fcsv = os.path.join(qa, "flows.csv")
+    fmd = os.path.join(qa, "flows.md")
+    flows = None
+    if not os.path.exists(fcsv) or not os.path.exists(fmd):
+        work.append({"rule": "R19", "do": "write qa/flows.csv and qa/flows.md before running --flow-gate (references/12-flow-based-case-design.md)"})
+    else:
+        try:
+            with open(fcsv, newline="", encoding="utf-8") as fh:
+                flows = list(csv.DictReader(fh))
+        except OSError:
+            work.append({"rule": "R19", "do": "qa/flows.csv is unreadable"})
+    if flows is not None:
+        actors = {x.strip().lower() for f in flows for x in re.split(r"[;,|]", f.get("actors") or "") if x.strip()}
+        has_money = any((f.get("money") or "").strip().lower() == "yes" or (f.get("kind") or "").strip() == "money" for f in flows)
+        if (len(actors) >= 2 or has_money) and not any((f.get("kind") or "").strip() in ("cross_role", "crossrole") for f in flows):
+            work.append({"rule": "R19", "do": "multi-role or paid product needs at least one cross_role flow in qa/flows.csv"})
+        from check_cases import verify_money_math, flow_lint, case_lint
+        ferrs, fwarns = [], []
+        table = flow_lint(cases, flows, ferrs, fwarns)
+        verify_money_math(cases, ferrs)
+        case_lint(cases, ferrs.append)
+        for e in ferrs[:8]:
+            work.append({"rule": "R23", "do": "check_cases --flows --strict-lint error: %s" % e})
+        by_flow = collections.defaultdict(list)
+        for c in cases:
+            for fr in [x.strip() for x in re.split(r"[;,|]", c.get("flow_ref") or "") if x.strip()]:
+                by_flow[fr].append(c)
+        for t in table:
+            if t.get("priority") in ("P0", "P1"):
+                e2e_run = any((c.get("case_kind") or "").strip() == "e2e" and (results.get(c["case_id"]) or {}).get("status") in ("pass", "fail")
+                              for c in by_flow.get(t["flow_id"], []))
+                if not e2e_run:
+                    work.append({"rule": "R20", "do": "P0/P1 flow %s needs a run e2e case (pass or fail)" % t["flow_id"]})
+    req_path = os.path.join(qa, "requirements.csv")
+    if os.path.exists(req_path):
+        try:
+            with open(req_path, newline="", encoding="utf-8") as fh:
+                reqs = list(csv.DictReader(fh))
+            if reqs:
+                vague_reqs = sum(1 for r in reqs if re.match(r"(?i)^(behaviour of area|route behaviour)\b", (r.get("requirement") or "").strip()))
+                if (len(reqs) - vague_reqs) < 0.8 * len(reqs):
+                    work.append({"rule": "R24", "do": "at least 80%% of qa/requirements.csv must name business capabilities instead of 'Behaviour of area X' (%d/%d generic)" % (vague_reqs, len(reqs))})
+        except OSError:
+            pass
+    cr_path = os.path.join(qa, "case-review.md")
+    if not os.path.exists(cr_path):
+        work.append({"rule": "R27", "do": "write qa/case-review.md answering all 12 lead self-review questions"})
+    else:
+        from check_cases import check_case_review
+        cr_errs = []
+        check_case_review(cr_path, cr_errs)
+        for e in cr_errs[:6]:
+            work.append({"rule": "R27", "do": e})
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="may-I-stop gate")
-    ap.add_argument("--qa", default="qa"); ap.add_argument("--message"); ap.add_argument("--json", action="store_true"); ap.add_argument("--catalog", default=os.environ.get("QA_CATALOG")); ap.add_argument("--pre-finish", action="store_true")
+    ap.add_argument("--qa", default="qa"); ap.add_argument("--message"); ap.add_argument("--json", action="store_true"); ap.add_argument("--catalog", default=os.environ.get("QA_CATALOG")); ap.add_argument("--pre-finish", action="store_true"); ap.add_argument("--flow-gate", action="store_true", help="enforce draft flow-based rules R19/R20/R23/R24/R27")
     a = ap.parse_args(argv)
     qa = a.qa
     try:
-        cases = list(csv.DictReader(open(os.path.join(qa, "cases.csv"), newline="", encoding="utf-8")))
+        with open(os.path.join(qa, "cases.csv"), newline="", encoding="utf-8") as fh:
+            cases = list(csv.DictReader(fh))
     except OSError:
         print("cannot read %s/cases.csv" % qa, file=sys.stderr); return 2
     results, retest, findings = collect(qa)
@@ -286,7 +345,8 @@ def main(argv=None):
     mode = ""
     try:
         from qa_http import parse_yaml
-        mode = str((parse_yaml(open(os.path.join(qa, "project.yaml"), encoding="utf-8").read()) or {}).get("run_mode", "")).lower()
+        with open(os.path.join(qa, "project.yaml"), encoding="utf-8") as fh:
+            mode = str((parse_yaml(fh.read()) or {}).get("run_mode", "")).lower()
     except Exception:
         pass
     _pl = jlines(os.path.join(qa, "plan_log.jsonl"))
@@ -514,6 +574,8 @@ def main(argv=None):
         fin = os.path.join(qa, ".finished")
         if not (os.path.exists(fin) and os.path.getmtime(fin) >= newest and os.path.exists(os.path.join(qa, "report_data.json"))):
             work.append({"rule": "R15", "do": "testing is complete but the report is not built since the last result: run qa_runner.py finish -- --client NAME --product NAME --xlsx ... now"})
+    if a.flow_gate:
+        flow_gate_checks(qa, cases, results, work)
     facts = None
     # R18: two-question stop check. Before the gate may say DONE or OWNER_ONLY the agent answers two questions in qa/stopcheck.json
     if not work and not skipplan:
@@ -545,7 +607,8 @@ def main(argv=None):
     lint = []
     if a.message:
         try:
-            text = open(a.message, encoding="utf-8").read()
+            with open(a.message, encoding="utf-8") as fh:
+                text = fh.read()
         except OSError:
             print("cannot read %s" % a.message, file=sys.stderr); return 2
         low = text.lower()

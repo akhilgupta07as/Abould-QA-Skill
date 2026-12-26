@@ -22,7 +22,9 @@
     {"id": "SB-10", "class": "illegal_state_transition", "severity": "high", "where": "POST /api/bookings/{id}/transition", "app_line_marker": "SEEDED BUG 10",
      "repro": "Move booking 1 to completed then POST {\"status\":\"requested\"} -> 200 with status requested", "fix": "Enforce an explicit transition table and reject terminal-state rollbacks with 409"},
     {"id": "SB-11", "class": "over_refund", "severity": "critical", "where": "POST /api/bookings/{id}/refund", "app_line_marker": "SEEDED BUG 11",
-     "repro": "POST /api/bookings/1/refund {\"amount\":60} twice -> refunded_total 120.0 > total 90.40", "fix": "Reject refunds where refunded_total + amount > total with 409"}
+     "repro": "POST /api/bookings/1/refund {\"amount\":60} twice -> refunded_total 120.0 > total 90.40", "fix": "Reject refunds where refunded_total + amount > total with 409"},
+    {"id": "SB-12", "class": "double_booking_race", "severity": "high", "where": "POST /api/bookings", "app_line_marker": "SEEDED BUG 12",
+     "repro": "Fire 4 parallel POST /api/bookings with the same slot -> >1 return 201 instead of 409 Conflict", "fix": "Lock or enforce a unique active-booking constraint on slot"}
   ],
   "false_positive_traps": [
     "HMAC compare uses compare_digest, so there is no timing bug in token verification",

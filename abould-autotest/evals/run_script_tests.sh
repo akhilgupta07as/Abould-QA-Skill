@@ -110,7 +110,7 @@ has "missing question caught" "missing self-review question 3" "$o"
 echo "## sample app + qa_http.py"
 python3 sample-app/app.py --port $PORT >$T/app.log 2>&1 & APP=$!
 sleep 1
-o=$(bash sample-app/reproduce.sh $PORT); rc=$?; chk "all 11 seeded bugs reproduce with curl" $rc 0; has "reproduce summary" "reproduced=11 not_reproduced=0" "$o"
+o=$(bash sample-app/reproduce.sh $PORT); rc=$?; chk "all 12 seeded bugs reproduce with curl" $rc 0; has "reproduce summary" "reproduced=12 not_reproduced=0" "$o"
 echo "$o" | sed 's/^/    /'
 L=$T/qa/ledger.jsonl; Q="$PY $S/qa_http.py --config $FX/project.yaml --ledger $L --agent eval"
 o=$($Q GET http://127.0.0.1:$PORT/health); chk "allowlisted GET works" $? 0; has "body returned" '"ok": true' "$o"
@@ -221,21 +221,24 @@ def call(method, path, body=None, headers=None):
 st_h, h = call("GET", "/health")
 st1, c1 = call("POST", "/v1/charges", {"amount": 9040, "currency": "cad", "commission_bps": 1000}, {"Idempotency-Key": "k1"})
 st2, c2 = call("POST", "/v1/charges", {"amount": 9040, "currency": "cad", "commission_bps": 1000}, {"Idempotency-Key": "k1"})
+st_idem_bad, c_idem = call("POST", "/v1/charges", {"amount": 5000, "currency": "cad", "commission_bps": 1000}, {"Idempotency-Key": "k1"})
 st_d, cd = call("POST", "/v1/charges", {"amount": 9040, "card": "4000000000000002"})
 st_3a, c3 = call("POST", "/v1/charges", {"amount": 1000, "card": "4000000000003220"})
 st_3b, c3b = call("POST", f"/v1/charges/{c3['id']}/confirm_3ds", {})
 st_r1, r1 = call("POST", "/v1/refunds", {"charge_id": c1["id"], "amount": 4520})
 st_r2, r2 = call("POST", "/v1/refunds", {"charge_id": c1["id"], "amount": 5000})
+st_po, po = call("POST", "/v1/payouts", {"amount": 4000, "currency": "cad"})
+st_prev, prev = call("POST", f"/v1/payouts/{po['id']}/reverse", {})
 _, led = call("GET", "/v1/balance_transactions")
 raw_evt = b'{"id":"evt_1","type":"charge.succeeded"}'
 _, sig = call("POST", "/v1/webhooks/sign", raw_evt)
 st_v1, _ = call("POST", "/v1/webhooks/verify", raw_evt, {"Stripe-Signature": sig["signature"]})
 st_v2, _ = call("POST", "/v1/webhooks/verify", b'{"id":"evt_1","type":"tampered"}', {"Stripe-Signature": sig["signature"]})
-print(st_h, h["ok"], c1["id"] == c2["id"], c1["commission"], c1["provider_share"], st_d, cd["error"]["code"], st_3a, c3["status"], st_3b, c3b["status"], st_r1, st_r2, led["total"], st_v1, st_v2)
+print(st_h, h["ok"], c1["id"] == c2["id"], st_idem_bad, c_idem["error"]["code"], c1["commission"], c1["provider_share"], st_d, cd["error"]["code"], st_3a, c3["status"], st_3b, c3b["status"], st_r1, st_r2, st_po, st_prev, prev["status"], led["total"], st_v1, st_v2)
 PYMG
 )
 kill $MGPID 2>/dev/null; wait $MGPID 2>/dev/null
-chk "mock gateway: health, idempotency, split, decline, 3DS, refund cap, ledger, webhook verify" "$mg_out" "200 True True 904 8136 402 card_declined 200 requires_action 200 succeeded 200 400 3 200 400"
+chk "mock gateway: health, idempotency, param mismatch, split, decline, 3DS, refund cap, payout reversal, ledger, webhook verify" "$mg_out" "200 True True 400 idempotency_error 904 8136 402 card_declined 200 requires_action 200 succeeded 200 400 200 200 reversed 4 200 400"
 
 echo "## qa_browser_guard.js"
 if command -v node >/dev/null 2>&1; then
@@ -470,6 +473,19 @@ mk bogus; echo '{}' | QA_DIR=$SG/qa QA_CATALOG=$SG/qa/catalog.json $PY $PWD/$S/s
 mk clean; echo '{}' | QA_DIR=$SG/qa QA_CATALOG=$SG/qa/catalog.json $PY $PWD/$S/stop_hook.py >/dev/null 2>&1; chk "stop hook blocks DONE when the report was not built (R15)" $? 2
 stopcheck; fin; echo '{}' | QA_DIR=$SG/qa QA_CATALOG=$SG/qa/catalog.json $PY $PWD/$S/stop_hook.py >/dev/null 2>&1; chk "stop hook allows the stop when DONE and report built" $? 0
 mk clean; (cd $SG && echo '{"cwd":"'$SG'"}' | QA_CATALOG=$SG/qa/catalog.json $PY $PWD/$S/stop_hook.py >/dev/null 2>&1; true); echo qa >$SG/.qa_active; rm -f $SG/qa/.finished; (cd /tmp && echo '{"cwd":"'$SG'"}' | QA_CATALOG=$SG/qa/catalog.json $PY $OLDPWD/$S/stop_hook.py >/dev/null 2>&1); chk "hook finds qa/ through stdin cwd and marker" $? 2; rm -f $SG/.qa_active
+mk clean; o=$(gate --flow-gate); rc=$?; chk "--flow-gate blocks when flows.csv/case-review.md are missing (R19/R27)" $rc 1; has "R19 fires" "R19" "$o"; has "R27 fires" "R27" "$o"
+mk clean; cp $FF/case-review-good.md $SG/qa/case-review.md; echo "# flows" > $SG/qa/flows.md
+printf 'flow_id,name,kind,priority,actors,states,transitions,money,needs_write,assumptions,source\nFL-01,Main journey,cross_role,P0,client;provider,a;b,,no,no,,fixture\n' > $SG/qa/flows.csv
+python3 - <<PYFG
+import csv
+rows=list(csv.DictReader(open("$SG/qa/cases.csv")))
+for i,r in enumerate(rows):
+    r["flow_ref"]="FL-01"; r["case_kind"]="e2e" if i==0 else "state_view"; r["test_data"]="actor=client"; r["preconditions"]="client signed in"
+w=csv.DictWriter(open("$SG/qa/cases.csv","w",newline=""),fieldnames=list(rows[0].keys())); w.writeheader(); w.writerows(rows)
+PYFG
+o=$(gate --flow-gate); chk "--flow-gate passes when flow map, e2e run, capability reqs, and case-review are present" $? 0
+printf 'req_id,requirement,source,priority\nR-1,Behaviour of area X,fixture,P1\n' > $SG/qa/requirements.csv
+o=$(gate --flow-gate); chk "--flow-gate blocks generic 'Behaviour of area X' requirements (R24)" $? 1; has "R24 fires" "R24" "$o"
 # type plan tool
 TP="$PY $PWD/$S/qa_typeplan.py"; TQ=$T/tp; mkdir -p $TQ/qa
 printf 'inputs:\n  url: yes\n  code: no\n  mobile_build: no\n  test_accounts: yes\n  backend_access: no\n  ci: no\nenv_class: E1\nproject:\n  platforms: [web]\n' > $TQ/qa/project.yaml

@@ -384,11 +384,11 @@ Global rules for every type below:
 **Checks:**
 - [ ] API1 BOLA: covered in 26; confirm run against every object endpoint.
 - [ ] API2 Broken authentication: covered in 24/28; confirm no endpoint accepts missing/expired/foreign-audience tokens; no API keys in URL.
-- [ ] API3 Broken object property level auth: sensitive fields (password hash, role, internal flags, other users' emails) absent from responses; excessive data exposure filtered server-side, not client.
-- [ ] Mass assignment: send extra properties (`role`, `isAdmin`, `balance`, `price`, `verified`, `tenantId`, `userId`, `createdAt`) in POST/PUT/PATCH; expected ignored or 400, and unchanged on re-read.
+- [ ] API3 Broken object property level auth: sensitive fields (password hash, role, internal flags, other users' emails, internal fees/bank digits) absent from responses; excessive data exposure filtered server-side, not client (https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/).
+- [ ] Mass assignment: send extra properties (`role`, `isAdmin`, `balance`, `price`, `commission`, `verified`, `tenantId`, `userId`, `createdAt`) in POST/PUT/PATCH; expected ignored or 400, and unchanged on re-read.
 - [ ] API4 Unrestricted resource consumption: huge page sizes (`limit=100000`), deep nesting, large bodies, expensive filters, GraphQL depth/alias/batch abuse, file size limits; expected capped (max page size, body limit, timeouts) (see 34).
 - [ ] API5 BFLA: covered in 25; low role calling admin methods.
-- [ ] API6 Unrestricted access to sensitive business flows: bulk purchase, coupon redemption, signup, referral, ticketing abuse (see 36).
+- [ ] API6 Unrestricted access to sensitive business flows: bulk purchase, inventory/slot hoarding, coupon farming, automated signup, referral/ticketing abuse (https://owasp.org/API-Security/editions/2023/en/0xa6-unrestricted-access-to-sensitive-business-flows/; see 36).
 - [ ] API7 SSRF: URL-accepting fields (see 27).
 - [ ] API8 Security misconfiguration: CORS, verbose errors, stack traces, debug endpoints, default creds, missing TLS, unnecessary HTTP methods, missing security headers on API responses (see 30).
 - [ ] API9 Improper inventory: old versions (`/v1`, `/beta`, `/internal`), undocumented/shadow endpoints, staging endpoints on prod host; old versions have same auth and fixes as current.
