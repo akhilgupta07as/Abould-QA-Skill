@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Research Help, PhD &amp; M.Tech Guidance | ResearchNest</title>
-<meta name="claude:search" content="Website of ResearchNest, an academic research guidance service for PhD, M.Tech and engineering projects. Visitors read about thesis, paper, proposal, MATLAB, data analysis and editing support, see the four-step process, and prepare an enquiry email. Deep green pages with an illustrated nest holding research papers.">
+<meta name="claude:search" content="Website of ResearchNest, an academic research guidance service for PhD, M.Tech and engineering projects. Visitors read about thesis, paper, proposal, MATLAB, data analysis and editing support, see the four-step process, and send an enquiry. Deep green pages with an illustrated nest holding research papers.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="ResearchNest by Dr Katyayani Kashyap: research guidance for PhD, M.Tech and engineering projects. Thesis and dissertation support, research papers, proposals, MATLAB &amp; Simulink, data analysis and academic editing. Since 2022.">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -112,7 +112,7 @@
   <section class="band sage contact" id="contact">
     <div>
       <h2>Tell us about your research</h2>
-      <p>Fill in your details and a short description. The form prepares an email for you to send, and we will get back to you to discuss the requirement.</p>
+      <p>Submit your details and a short description. We will get back to you to discuss the requirement.</p>
       <address>
         <div><span>Email</span><a href="mailto:kashyap.katyayani@gmail.com">kashyap.katyayani@gmail.com</a></div>
         <div><span>Phone</span><a href="tel:+918399011046">+91 83990 11046</a></div>
@@ -126,12 +126,19 @@
         <label for="phone">Phone <small>(optional)</small><input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+91"></label>
         <label for="service">Service<select id="service" name="service"><option>Thesis / Dissertation</option><option>Research Paper</option><option>Research Proposal</option><option>MATLAB / Simulink</option><option>Data Analysis</option><option>Editing / Formatting</option><option>Other</option></select></label>
         <label class="full" for="message">Your research<textarea id="message" name="message" rows="5" required maxlength="1500" placeholder="Topic, discipline, current stage and what you need help with"></textarea></label>
-        <button class="btn full" type="submit">Prepare my enquiry</button>
+        <label class="trap" aria-hidden="true">Leave this empty<input id="website" name="website" tabindex="-1" autocomplete="off"></label>
+        <button class="btn full" id="send" type="submit">Send research enquiry</button>
+        <p class="full note">Your enquiry is delivered to our inbox by FormSubmit, a form email service.</p>
         <noscript><p class="full">Please email or call us directly using the details on this page.</p></noscript>
       </form>
+      <div class="ready" id="sent" hidden>
+        <h3 id="sentTitle" tabindex="-1">Thank you, your enquiry has been sent</h3>
+        <p>We will get back to you to discuss the requirement.</p>
+        <div class="acts"><button class="btn line" id="again" type="button">Send another enquiry</button></div>
+      </div>
       <div class="ready" id="ready" hidden>
-        <h3 id="readyTitle" tabindex="-1">Your enquiry is ready to send</h3>
-        <p>It has not been sent yet. Open it in your email app and press send, or copy it and email it to us yourself.</p>
+        <h3 id="readyTitle" tabindex="-1">One more step to send your enquiry</h3>
+        <p>We could not confirm that it was sent from this page. Your message is below: open it in your email app and press send, or copy it and email it to us.</p>
         <textarea id="mailText" rows="10" readonly aria-label="Your enquiry message"></textarea>
         <div class="acts"><a class="btn" id="mailLink" href="mailto:kashyap.katyayani@gmail.com">Open in email app</a><button class="btn line" id="copy" type="button">Copy message</button><button class="btn line" id="edit" type="button">Edit</button></div>
       </div>
