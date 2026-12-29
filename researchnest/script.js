@@ -15,19 +15,22 @@
   document.querySelectorAll('[data-service]').forEach(a =>
     a.addEventListener('click', () => { showForm(); $('service').value = a.dataset.service; }));
 
-  // Enquiry: FormSubmit emails it to us. The page says "sent" only when the
-  // service confirms it; otherwise the visitor gets a ready-made email to send.
+  // Enquiry: Netlify Forms stores it. The page says "sent" only when Netlify
+  // accepts it; otherwise the visitor gets a ready-made email to send.
+  // Other hosts cannot store it, so add any custom domain of the Netlify site here.
+  const FORM_HOSTS = ['researchnest-guidance.netlify.app'];
   const form = $('inquiryForm'), ready = $('ready'), sent = $('sent'), send = $('send');
   const showForm = () => { ready.hidden = sent.hidden = true; form.hidden = false; };
-  const deliver = async data => {
+  const deliver = async () => {
+    if (!FORM_HOSTS.includes(location.hostname)) return false;
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
     try {
-      const res = await fetch('https://formsubmit.co/ajax/' + EMAIL, {
+      const res = await fetch('/', {
         method: 'POST', signal: stop.signal,
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(data)
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(new FormData(form)).toString()
       });
-      return res.ok && String((await res.json()).success) === 'true';
+      return res.ok;
     } catch { return false; } finally { clearTimeout(timer); }
   };
 
@@ -46,8 +49,8 @@
     $('mailText').value = `To: ${EMAIL}\nSubject: ${subject}\n\n${text}`;
     $('copy').textContent = 'Copy message';
     send.disabled = true; send.textContent = 'Sending…';
-    const ok = await deliver({ name: v('name'), email: v('email'), phone: v('phone'), service: v('service'),
-      message: v('message'), _subject: subject, _honey: $('website').value });
+    $('subject').value = subject;
+    const ok = await deliver();
     send.disabled = false; send.textContent = 'Send research enquiry';
     form.hidden = true;
     if (ok) { form.reset(); sent.hidden = false; $('sentTitle').focus(); }

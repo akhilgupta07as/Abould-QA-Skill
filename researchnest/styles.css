@@ -89,7 +89,6 @@ textarea{resize:vertical}
 ::placeholder{color:#687a6f;opacity:1}
 .full{grid-column:1/-1}
 .trap{position:absolute;left:-9999px}
-.note{font-size:14px;color:var(--muted)}
 .btn:disabled{opacity:.7;cursor:progress}
 .ready h3{font-size:27px}
 .ready h3:focus{outline:none}

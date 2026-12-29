@@ -120,7 +120,9 @@
       </address>
     </div>
     <div class="panel">
-      <form id="inquiryForm">
+      <form id="inquiryForm" name="enquiry" method="POST" data-netlify="true" data-netlify-honeypot="website">
+        <input type="hidden" name="form-name" value="enquiry">
+        <input type="hidden" name="subject" id="subject" value="Research enquiry">
         <label for="name">Name<input id="name" name="name" required autocomplete="name"></label>
         <label for="email">Email<input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
         <label for="phone">Phone <small>(optional)</small><input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+91"></label>
@@ -128,7 +130,6 @@
         <label class="full" for="message">Your research<textarea id="message" name="message" rows="5" required maxlength="1500" placeholder="Topic, discipline, current stage and what you need help with"></textarea></label>
         <label class="trap" aria-hidden="true">Leave this empty<input id="website" name="website" tabindex="-1" autocomplete="off"></label>
         <button class="btn full" id="send" type="submit">Send research enquiry</button>
-        <p class="full note">Your enquiry is delivered to our inbox by FormSubmit, a form email service.</p>
         <noscript><p class="full">Please email or call us directly using the details on this page.</p></noscript>
       </form>
       <div class="ready" id="sent" hidden>
